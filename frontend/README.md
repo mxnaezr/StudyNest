@@ -1,75 +1,58 @@
-# React + TypeScript + Vite
+# StudyNest Mobile (Expo)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The `frontend/` directory has been migrated from the Vite + React DOM starter to **Expo + React Native + Expo Router**. The backend service folders in the repository are unchanged.
 
-Currently, two official plugins are available:
+## Requirements
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node.js 22.13 or newer
+- npm
+- Expo Go or an Android/iOS simulator
 
-## React Compiler
+## Run the app
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+cd frontend
+npm install
+npx expo install --fix
+npm run start
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Then scan the QR code with Expo Go, or press `a` for Android / `i` for iOS.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+For web preview:
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm run web
 ```
+
+## API configuration
+
+Copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_BASE_URL`.
+
+- Android emulator: `http://10.0.2.2:<backend-port>`
+- iOS simulator: `http://localhost:<backend-port>`
+- Physical phone: `http://<your-computer-LAN-IP>:<backend-port>`
+
+The API helper is in `lib/api.ts`. Service-specific base URLs and endpoints should be added after confirming each backend service's port and route definitions.
+
+## Project structure
+
+```text
+frontend/
+├── app/                 # Expo Router screens
+├── components/          # Reusable native UI components
+├── constants/           # Theme tokens
+├── lib/                 # API client and helpers
+├── assets/              # App assets
+├── app.json
+├── babel.config.js
+├── package.json
+└── tsconfig.json
+```
+
+## Notes
+
+- Screens are built with React Native primitives (`View`, `Text`, `Pressable`, `ScrollView`, etc.), not HTML elements.
+- `legacy-vite/` keeps the original Vite starter files for reference; they are no longer part of the app entry point.
+- The current screen is a native Expo starter shell, not a claim that every Figma screen has been recreated. Add the remaining Figma frames as routes under `app/`.
+- Expo SDK 58 is used as the current stable SDK baseline. Run `npx expo install --fix` after dependency installation to align native package versions.

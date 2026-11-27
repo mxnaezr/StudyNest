@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "StudyNest",
+    "slug": "studynest",
+    "scheme": "studynest",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "android": {
+      "package": "com.studynest.app"
+    },
+    "ios": {
+      "bundleIdentifier": "com.studynest.app"
+    }
+  }
+}
