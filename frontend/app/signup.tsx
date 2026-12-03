@@ -62,7 +62,7 @@ export default function SignupScreen() {
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.header}>
             <Text style={styles.logo}>StudyNest</Text>
-            <Text style={styles.tagline}>Your little space to grow 🌱</Text>
+            <Text style={styles.tagline}>Your little space to grow 📚</Text>
           </View>
 
           <View style={styles.card}>
