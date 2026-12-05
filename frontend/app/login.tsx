@@ -11,8 +11,10 @@ import {
   Platform,
   ScrollView,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { Feather } from "@expo/vector-icons";
 import { loginUser } from "@/lib/api";
 
 export default function LoginScreen() {
@@ -23,42 +25,50 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const showMessage = (message: string) => {
+    if (Platform.OS === "web") {
+      window.alert(message);
+    } else {
+      Alert.alert("StudyNest", message);
+    }
+  };
+
   const handleLogin = async () => {
-    if (!email.trim() || !password) {
-      alert("Please enter your email and password.");
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanEmail || !password) {
+      showMessage("Please enter your email and password.");
       return;
     }
 
-    if (!/\S+@\S+\.\S+/.test(email.trim())) {
-      alert("Please enter a valid email address.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      showMessage("Please enter a valid email address.");
       return;
     }
 
     try {
       setLoading(true);
 
-      const user = await loginUser(
-        email.trim().toLowerCase(),
-        password
-      );
+      const user = await loginUser(cleanEmail, password);
 
-      if (!user || !user.name) {
+      if (!user || !user.name || !user.id) {
         throw new Error(
-          "Login succeeded, but the user's name was not returned by the server."
+          "The server did not return the required user details."
         );
       }
 
-      alert("Login successful! Welcome to StudyNest.");
+      showMessage(`Welcome back, ${user.name}!`);
 
       router.replace({
         pathname: "/dashboard",
         params: {
           name: user.name,
+          userId: String(user.id),
         },
       } as any);
 
     } catch (error) {
-      alert(
+      showMessage(
         error instanceof Error
           ? error.message
           : "Unable to connect to the server."
@@ -74,15 +84,24 @@ export default function LoginScreen() {
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <ScrollView contentContainerStyle={styles.scroll}>
-
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.logo}>StudyNest</Text>
+            <View style={styles.logoRow}>
+              <Feather name="git-branch" size={28} color="#668365" />
+              <Text style={styles.logo}>StudyNest</Text>
+            </View>
+
             <Text style={styles.tagline}>
               Welcome back to your study space ♡
             </Text>
           </View>
 
+          {/* Login Card */}
           <View style={styles.card}>
             <Text style={styles.heading}>Welcome Back!</Text>
 
@@ -90,51 +109,78 @@ export default function LoginScreen() {
               Log in to continue your learning journey.
             </Text>
 
+            {/* Email */}
             <Text style={styles.label}>Email Address</Text>
 
-            <TextInput
-              style={styles.input}
-              placeholder="Enter your email"
-              placeholderTextColor="#9A9A90"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              value={email}
-              onChangeText={setEmail}
-            />
+            <View style={styles.inputContainer}>
+              <Feather
+                name="mail"
+                size={18}
+                color="#899681"
+              />
 
+              <TextInput
+                style={styles.input}
+                placeholder="Enter your email"
+                placeholderTextColor="#9A9A90"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                value={email}
+                onChangeText={setEmail}
+                editable={!loading}
+                returnKeyType="next"
+              />
+            </View>
+
+            {/* Password */}
             <Text style={styles.label}>Password</Text>
 
-            <View style={styles.passwordContainer}>
+            <View style={styles.inputContainer}>
+              <Feather
+                name="lock"
+                size={18}
+                color="#899681"
+              />
+
               <TextInput
-                style={styles.passwordInput}
+                style={styles.input}
                 placeholder="Enter your password"
                 placeholderTextColor="#9A9A90"
                 secureTextEntry={!showPassword}
                 value={password}
                 onChangeText={setPassword}
+                editable={!loading}
+                onSubmitEditing={handleLogin}
+                returnKeyType="done"
               />
 
               <TouchableOpacity
                 onPress={() => setShowPassword(!showPassword)}
+                disabled={loading}
               >
-                <Text style={styles.showText}>
-                  {showPassword ? "Hide" : "Show"}
-                </Text>
+                <Feather
+                  name={showPassword ? "eye-off" : "eye"}
+                  size={19}
+                  color="#668365"
+                />
               </TouchableOpacity>
             </View>
 
+            {/* Forgot Password */}
             <TouchableOpacity
               style={styles.forgotButton}
               onPress={() =>
-                alert("Forgot password feature coming soon!")
+                router.push("/forgot-password" as any)
               }
+              disabled={loading}
             >
               <Text style={styles.forgotText}>
                 Forgot Password?
               </Text>
             </TouchableOpacity>
 
+            {/* Login Button */}
             <TouchableOpacity
               style={[
                 styles.button,
@@ -142,14 +188,18 @@ export default function LoginScreen() {
               ]}
               onPress={handleLogin}
               disabled={loading}
+              activeOpacity={0.8}
             >
               {loading ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text style={styles.buttonText}>Log In</Text>
+                <Text style={styles.buttonText}>
+                  Log In
+                </Text>
               )}
             </TouchableOpacity>
 
+            {/* Sign Up */}
             <View style={styles.signupRow}>
               <Text style={styles.signupText}>
                 Don't have an account?{" "}
@@ -157,16 +207,19 @@ export default function LoginScreen() {
 
               <TouchableOpacity
                 onPress={() => router.replace("/signup" as any)}
+                disabled={loading}
               >
-                <Text style={styles.signupLink}>Sign Up</Text>
+                <Text style={styles.signupLink}>
+                  Sign Up
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
 
+          {/* Footer */}
           <Text style={styles.footer}>
             Made for your little study moments ♡
           </Text>
-
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -190,6 +243,12 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
 
+  logoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+  },
+
   logo: {
     fontSize: 34,
     fontWeight: "bold",
@@ -199,7 +258,7 @@ const styles = StyleSheet.create({
   tagline: {
     fontSize: 14,
     color: "#858B79",
-    marginTop: 6,
+    marginTop: 8,
   },
 
   card: {
@@ -230,39 +289,25 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     marginBottom: 8,
-    marginTop: 15,
+    marginTop: 17,
   },
 
-  input: {
-    backgroundColor: "#F7F8F3",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#E5E9DF",
-    padding: 15,
-    fontSize: 14,
-    color: "#344B36",
-  },
-
-  passwordContainer: {
+  inputContainer: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#F7F8F3",
     borderRadius: 12,
     borderWidth: 1,
     borderColor: "#E5E9DF",
-    paddingHorizontal: 15,
+    paddingHorizontal: 14,
   },
 
-  passwordInput: {
+  input: {
     flex: 1,
     paddingVertical: 15,
-    color: "#344B36",
+    paddingHorizontal: 11,
     fontSize: 14,
-  },
-
-  showText: {
-    color: "#668365",
-    fontWeight: "600",
+    color: "#344B36",
   },
 
   forgotButton: {
