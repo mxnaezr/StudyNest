@@ -1,4 +1,3 @@
-
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
@@ -185,11 +184,11 @@ export default function DashboardScreen() {
     });
 
     return isToday
-      ? `Today · ${time}`
+      ? `Today  ${time}`
       : `${parsedDate.toLocaleDateString([], {
           month: 'short',
           day: 'numeric',
-        })} · ${time}`;
+        })}  ${time}`;
   };
 
   const pendingTasks = tasks.filter(task => !task.completed);
@@ -227,7 +226,7 @@ export default function DashboardScreen() {
               </Text>
 
               <Text style={styles.date}>
-                {formattedDate} · You've got this.
+                {formattedDate}  You've got this.
               </Text>
             </View>
 
@@ -477,7 +476,7 @@ export default function DashboardScreen() {
                     </Text>
 
                     <Text style={styles.taskSubtitle}>
-                      {task.subject || 'General'} · {formatDueDate(task.dueDate)}
+                      {task.subject || 'General'}  {formatDueDate(task.dueDate)}
                     </Text>
                   </View>
 
@@ -506,75 +505,13 @@ export default function DashboardScreen() {
           {!loading && !errorMessage && (
             <Text style={styles.encouragement}>
               {totalTasks > 0 && remainingTasks === 0
-                ? 'Amazing work! All tasks completed ♡'
+                ? 'Amazing work! All tasks completed \u2661'
                 : pendingTasks.length > 0
-                ? 'Every little step counts. Keep going! ♡'
-                : 'Your study journey starts here. ♡'}
+                ? 'Every little step counts. Keep going! \u2661'
+                : 'Your study journey starts here. \u2661'}
             </Text>
           )}
         </ScrollView>
-
-        {/* Bottom Navigation */}
-        <View style={styles.bottomNav}>
-          <Pressable style={styles.navItem}>
-            <View style={styles.activeNavIcon}>
-              <Feather
-                name="home"
-                size={20}
-                color="#526B50"
-              />
-            </View>
-            <Text style={styles.activeNavText}>Home</Text>
-          </Pressable>
-
-          <Pressable
-            style={styles.navItem}
-            onPress={() => router.push('/goals' as any)}
-          >
-            <Feather
-              name="book-open"
-              size={20}
-              color="#858B79"
-            />
-            <Text style={styles.navText}>Plan</Text>
-          </Pressable>
-
-          <Pressable
-            style={styles.navItem}
-            onPress={() => router.push('/tasks' as any)}
-          >
-            <Feather
-              name="check-circle"
-              size={20}
-              color="#858B79"
-            />
-            <Text style={styles.navText}>Tasks</Text>
-          </Pressable>
-
-          <Pressable
-            style={styles.navItem}
-            onPress={() => router.push('/reports' as any)}
-          >
-            <Feather
-              name="bar-chart-2"
-              size={20}
-              color="#858B79"
-            />
-            <Text style={styles.navText}>Progress</Text>
-          </Pressable>
-
-          <Pressable
-            style={styles.navItem}
-            onPress={() => router.push('/profile' as any)}
-          >
-            <Feather
-              name="user"
-              size={20}
-              color="#858B79"
-            />
-            <Text style={styles.navText}>You</Text>
-          </Pressable>
-        </View>
       </View>
     </SafeAreaView>
   );

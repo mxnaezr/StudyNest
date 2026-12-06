@@ -1,4 +1,4 @@
-package main.java.com.studynest.taskservice.controller;
+package com.studynest.taskservice.controller;
 
 import com.studynest.taskservice.data.Task;
 import com.studynest.taskservice.service.TaskService;

@@ -1,5 +1,5 @@
 
-package main.java.com.studynest.taskservice.service;
+package com.studynest.taskservice.service;
 
 import com.studynest.taskservice.data.Task;
 import com.studynest.taskservice.data.TaskRepository;

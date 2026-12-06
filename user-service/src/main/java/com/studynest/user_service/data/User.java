@@ -1,8 +1,8 @@
 
 package com.studynest.user_service.data;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.persistence.*;
-import com.fasterxml.jackson.annotation.JsonProperty;
 
 @Entity
 @Table(name = "users")
@@ -15,10 +15,10 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
+    @JsonAlias("fullName")
     @Column(nullable = false)
     private String name;
 
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(nullable = false)
     private String password;
 

@@ -14,6 +14,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api")
+@CrossOrigin(origins = { "http://localhost:8090", "http://localhost:8081", "http://localhost:5173" })
 public class StudySessionController {
 
     @Autowired
@@ -37,6 +38,7 @@ public class StudySessionController {
     }
 
     @PostMapping("/sessions")
+    @ResponseStatus(HttpStatus.CREATED)
     public StudySession createSession(@RequestBody StudySession session) {
         return obj.createSession(session);
     }
@@ -47,6 +49,7 @@ public class StudySessionController {
     }
 
     @DeleteMapping("/sessions/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteSession(@PathVariable("id") int id) {
         obj.deleteSession(id);
     }

@@ -1,5 +1,4 @@
-
-package main.java.com.studynest.taskservice.data;
+package com.studynest.taskservice.data;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;

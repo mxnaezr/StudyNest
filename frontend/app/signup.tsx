@@ -33,20 +33,20 @@ export default function SignupScreen() {
   const [isError, setIsError] = useState(false);
 
   const handleSignup = async () => {
+    if (loading) return;
+
     setMessage("");
 
-    if (
-      !name.trim() ||
-      !email.trim() ||
-      !password ||
-      !confirmPassword
-    ) {
+    const trimmedName = name.trim();
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!trimmedName || !normalizedEmail || !password || !confirmPassword) {
       setMessage("Please fill in all fields.");
       setIsError(true);
       return;
     }
 
-    if (!/\S+@\S+\.\S+/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       setMessage("Please enter a valid email address.");
       setIsError(true);
       return;
@@ -76,6 +76,7 @@ export default function SignupScreen() {
       const response = await fetch(API_URL, {
         method: "POST",
         headers: {
+          Accept: "application/json",
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
@@ -85,17 +86,30 @@ export default function SignupScreen() {
         }),
       });
 
-      const data = await response.json().catch(() => null);
+      const responseText = await response.text();
 
-      if (!response.ok) {
-        throw new Error(
-          data?.message ||
-          data?.error ||
-          "Registration failed. Please try again."
-        );
+      let data: any = null;
+
+      if (responseText) {
+        try {
+          data = JSON.parse(responseText);
+        } catch {
+          data = null;
+        }
       }
 
-      setMessage("Account created successfully!");
+      if (!response.ok) {
+        const errorMessage =
+          data?.message ||
+          data?.error ||
+          (typeof data === "string" ? data : null) ||
+          responseText ||
+          `Registration failed (HTTP ${response.status}).`;
+
+        throw new Error(errorMessage);
+      }
+
+      setMessage("Your account has been created successfully!");
       setIsError(false);
 
       setName("");
@@ -104,17 +118,21 @@ export default function SignupScreen() {
       setConfirmPassword("");
       setAcceptedTerms(false);
 
-      setTimeout(() => {
-        router.replace("/login" as any);
-      }, 1200);
-
+      router.replace("/login" as any);
     } catch (error) {
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : "Unable to connect to the server."
-      );
       setIsError(true);
+
+      if (error instanceof TypeError) {
+        setMessage(
+          "Unable to connect to the server. Please check that the user-service is running."
+        );
+      } else {
+        setMessage(
+          error instanceof Error
+            ? error.message
+            : "Registration failed. Please try again."
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -124,10 +142,12 @@ export default function SignupScreen() {
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={{ flex: 1 }}
+        style={styles.keyboard}
       >
-        <ScrollView contentContainerStyle={styles.scroll}>
-
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={styles.header}>
             <Text style={styles.logo}>StudyNest</Text>
             <Text style={styles.tagline}>
@@ -150,6 +170,8 @@ export default function SignupScreen() {
               value={name}
               onChangeText={setName}
               autoCapitalize="words"
+              autoCorrect={false}
+              editable={!loading}
             />
 
             <Text style={styles.label}>Email Address</Text>
@@ -162,6 +184,7 @@ export default function SignupScreen() {
               autoCorrect={false}
               value={email}
               onChangeText={setEmail}
+              editable={!loading}
             />
 
             <Text style={styles.label}>Password</Text>
@@ -173,10 +196,13 @@ export default function SignupScreen() {
                 secureTextEntry={!showPassword}
                 value={password}
                 onChangeText={setPassword}
+                autoCapitalize="none"
+                editable={!loading}
               />
 
               <TouchableOpacity
                 onPress={() => setShowPassword(!showPassword)}
+                disabled={loading}
               >
                 <Text style={styles.showText}>
                   {showPassword ? "Hide" : "Show"}
@@ -193,12 +219,15 @@ export default function SignupScreen() {
                 secureTextEntry={!showConfirmPassword}
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
+                autoCapitalize="none"
+                editable={!loading}
               />
 
               <TouchableOpacity
                 onPress={() =>
                   setShowConfirmPassword(!showConfirmPassword)
                 }
+                disabled={loading}
               >
                 <Text style={styles.showText}>
                   {showConfirmPassword ? "Hide" : "Show"}
@@ -209,6 +238,8 @@ export default function SignupScreen() {
             <TouchableOpacity
               style={styles.terms}
               onPress={() => setAcceptedTerms(!acceptedTerms)}
+              disabled={loading}
+              activeOpacity={0.7}
             >
               <Text style={styles.checkbox}>
                 {acceptedTerms ? "☑" : "□"}
@@ -237,13 +268,12 @@ export default function SignupScreen() {
               ]}
               onPress={handleSignup}
               disabled={loading}
+              activeOpacity={0.8}
             >
               {loading ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text style={styles.buttonText}>
-                  Create Account
-                </Text>
+                <Text style={styles.buttonText}>Create Account</Text>
               )}
             </TouchableOpacity>
 
@@ -254,6 +284,7 @@ export default function SignupScreen() {
 
               <TouchableOpacity
                 onPress={() => router.push("/login" as any)}
+                disabled={loading}
               >
                 <Text style={styles.loginLink}>Log In</Text>
               </TouchableOpacity>
@@ -263,7 +294,6 @@ export default function SignupScreen() {
           <Text style={styles.footer}>
             Made for your little study moments ♡
           </Text>
-
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -274,6 +304,10 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#F5F5EC",
+  },
+
+  keyboard: {
+    flex: 1,
   },
 
   scroll: {
@@ -307,6 +341,10 @@ const styles = StyleSheet.create({
     shadowColor: "#000",
     shadowOpacity: 0.06,
     shadowRadius: 10,
+    shadowOffset: {
+      width: 0,
+      height: 3,
+    },
   },
 
   heading: {
@@ -360,6 +398,7 @@ const styles = StyleSheet.create({
   showText: {
     color: "#668365",
     fontWeight: "600",
+    paddingLeft: 10,
   },
 
   terms: {

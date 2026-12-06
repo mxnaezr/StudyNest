@@ -1,5 +1,5 @@
 
-package main.java.com.studynest.taskservice.data;
+package com.studynest.taskservice.data;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;

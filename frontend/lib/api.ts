@@ -1,6 +1,6 @@
 
 const USER_API_URL = "http://localhost:8080/api";
-const TASK_API_URL = "http://localhost:8086/api";
+const TASK_API_URL = "http://localhost:8081/api";
 
 
 // USER TYPES

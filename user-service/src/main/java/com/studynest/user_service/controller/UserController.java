@@ -12,10 +12,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/users")
-@CrossOrigin(origins = {
-        "http://localhost:8081",
-        "http://localhost:8082"
-})
+@CrossOrigin(origins = "*")
 public class UserController {
 
     private final UserService userService;

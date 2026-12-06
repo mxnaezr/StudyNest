@@ -28,5 +28,70 @@ public class StudySession {
     @Column(name = "notes")
     private String notes;
 
-    // Generate getters and setters: Alt+Insert → Getter and Setter → select all fields
+    public StudySession() {
+    }
+
+    public StudySession(
+            int sessionId,
+            int subjectId,
+            LocalDateTime startTime,
+            LocalDateTime endTime,
+            int durationMinutes,
+            String notes
+    ) {
+        this.sessionId = sessionId;
+        this.subjectId = subjectId;
+        this.startTime = startTime;
+        this.endTime = endTime;
+        this.durationMinutes = durationMinutes;
+        this.notes = notes;
+    }
+
+    public int getSessionId() {
+        return sessionId;
+    }
+
+    public void setSessionId(int sessionId) {
+        this.sessionId = sessionId;
+    }
+
+    public int getSubjectId() {
+        return subjectId;
+    }
+
+    public void setSubjectId(int subjectId) {
+        this.subjectId = subjectId;
+    }
+
+    public LocalDateTime getStartTime() {
+        return startTime;
+    }
+
+    public void setStartTime(LocalDateTime startTime) {
+        this.startTime = startTime;
+    }
+
+    public LocalDateTime getEndTime() {
+        return endTime;
+    }
+
+    public void setEndTime(LocalDateTime endTime) {
+        this.endTime = endTime;
+    }
+
+    public int getDurationMinutes() {
+        return durationMinutes;
+    }
+
+    public void setDurationMinutes(int durationMinutes) {
+        this.durationMinutes = durationMinutes;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
+    }
 }
