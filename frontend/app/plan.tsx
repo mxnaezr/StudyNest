@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -17,13 +17,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { serviceUrl } from '../lib/config';
-import { useFocusLock } from '../lib/focusLock';
+import { COSMETICS, useCompanion } from '../lib/companion';
 
 const GOOGLE_ANDROID_CLIENT_ID =
   '762243461338-23lkvpht2tb8c2df4fd15u3kbhoutq65.apps.googleusercontent.com';
 
 const GOOGLE_WEB_CLIENT_ID =
   '762243461338-809k6o3a3snvqdg33qm9cs93o0tqgs5c.apps.googleusercontent.com';
+
+const LOCK_DURATION_PRESETS = [15, 25, 45, 60];
 
 export function makeRedirectUri(): string {
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -90,7 +92,6 @@ const CURRENT_USER_ID = 1;
 
 type PlanTab = 'Subjects' | 'Sessions' | 'Goals' | 'Calendar';
 
-// Matches Subject.java (tbl_subjects)
 interface BackendSubject {
   subjectId: number;
   userId: number;
@@ -98,7 +99,6 @@ interface BackendSubject {
   description: string | null;
 }
 
-// Matches StudySession.java (tbl_study_sessions)
 interface BackendSession {
   sessionId: number;
   subjectId: number;
@@ -108,7 +108,6 @@ interface BackendSession {
   notes: string | null;
 }
 
-// Matches Planner.java (tasks)
 interface StudyNestTask {
   id: number;
   userId: number;
@@ -172,17 +171,17 @@ function confirmDeleteSubject(subjectName: string): Promise<boolean> {
 export default function PlanScreen() {
   const router = useRouter();
   const {
-    activeLock,
-    remainingSeconds,
-    overridesRemaining,
-    weeklyOverrideLimit,
-    backgroundViolations,
-    startFocusLock,
-  } = useFocusLock();
+    points,
+    activeThemeId,
+    nudgeMessage,
+    cycleNudge,
+    sendEncouragingNotification,
+  } = useCompanion();
+
+  const activeTheme = COSMETICS.find((c) => c.id === activeThemeId && c.kind === 'theme');
 
   const [activeTab, setActiveTab] = useState<PlanTab>('Subjects');
 
-  // Live Backend Data State (Zero hardcoded dummy data)
   const [subjects, setSubjects] = useState<BackendSubject[]>([]);
   const [sessions, setSessions] = useState<BackendSession[]>([]);
   const [studyTasks, setStudyTasks] = useState<StudyNestTask[]>([]);
@@ -193,17 +192,17 @@ export default function PlanScreen() {
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
   const [deleting, setDeleting] = useState<boolean>(false);
-  const [lockingTaskId, setLockingTaskId] = useState<number | null>(null);
 
-  // Add Subject Modal State
+  const [directiveSubjectId, setDirectiveSubjectId] = useState<number | null>(null);
+  const [lockMinutes, setLockMinutes] = useState<number>(25);
+  const [customMinutesInput, setCustomMinutesInput] = useState<string>('25');
+
   const [modalVisible, setModalVisible] = useState(false);
   const [newSubjectName, setNewSubjectName] = useState('');
   const [newSubjectDescription, setNewSubjectDescription] = useState('');
 
-  // Selected Subject Progress Modal State
   const [selectedSubject, setSelectedSubject] = useState<BackendSubject | null>(null);
 
-  // Calendar State
   const [selectedDate, setSelectedDate] = useState<string>(() => getTodayISO());
   const [currentMonth, setCurrentMonth] = useState<Date>(() => new Date());
 
@@ -223,7 +222,6 @@ export default function PlanScreen() {
     }
   }, [response]);
 
-  // 1. Fetch real subjects from subject-service (port 8082)
   const fetchSubjects = useCallback(async () => {
     try {
       const res = await fetch(`${SUBJECT_BASE_URL}/subjects?userId=${CURRENT_USER_ID}`);
@@ -236,7 +234,6 @@ export default function PlanScreen() {
     }
   }, []);
 
-  // 2. Fetch real study sessions from session-service (port 8083)
   const fetchSessions = useCallback(async () => {
     try {
       const res = await fetch(`${SESSION_BASE_URL}/sessions?userId=${CURRENT_USER_ID}`);
@@ -249,7 +246,6 @@ export default function PlanScreen() {
     }
   }, []);
 
-  // 3. Fetch real tasks from planner-service (port 8081)
   const fetchStudyNestTasks = useCallback(async () => {
     try {
       const res = await fetch(`${PLANNER_BASE_URL}/tasks/user/${CURRENT_USER_ID}`);
@@ -262,7 +258,6 @@ export default function PlanScreen() {
     }
   }, []);
 
-  // 4. Fetch live Google Calendar Events
   const fetchGoogleCalendarEvents = useCallback(async () => {
     if (!googleAccessToken) return;
     try {
@@ -333,14 +328,12 @@ export default function PlanScreen() {
     setRefreshing(false);
   }, [fetchSubjects, fetchSessions, fetchStudyNestTasks, fetchGoogleCalendarEvents]);
 
-  // Real-time 15-second sync across all microservices
   useEffect(() => {
     syncAll();
     const interval = setInterval(syncAll, 15000);
     return () => clearInterval(interval);
   }, [syncAll]);
 
-  // Refresh sessions & tasks immediately when returning from /timer or /focus-session
   useFocusEffect(
     useCallback(() => {
       fetchSessions();
@@ -348,46 +341,41 @@ export default function PlanScreen() {
     }, [fetchSessions, fetchStudyNestTasks])
   );
 
-  // Map subjectId -> subjectName for Sessions & Goals
   const subjectNameMap = subjects.reduce<Record<number, string>>((acc, s) => {
     acc[s.subjectId] = s.subjectName;
     return acc;
   }, {});
 
-  // Next mandatory directive (incomplete task with earliest dueDate)
-  const nextDirectiveTask: StudyNestTask | null = (() => {
-    const pending = studyTasks.filter((t) => !t.completed);
-    if (pending.length === 0) return null;
-    return [...pending].sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
-  })();
+  useEffect(() => {
+    if (subjects.length > 0 && directiveSubjectId == null) {
+      setDirectiveSubjectId(subjects[0].subjectId);
+    }
+  }, [directiveSubjectId, subjects]);
 
-  const handleStartFocusLock = useCallback(
-    async (task: StudyNestTask) => {
-      if (lockingTaskId !== null) return;
-      setLockingTaskId(task.id);
-      try {
-        const matchedSubject = task.subject
-          ? subjects.find(
-              (s) => s.subjectName.trim().toLowerCase() === task.subject!.trim().toLowerCase()
-            )
-          : undefined;
+  const activeDirectiveSubject: BackendSubject | null = useMemo(() => {
+    if (subjects.length === 0) return null;
+    return subjects.find((s) => s.subjectId === directiveSubjectId) ?? subjects[0];
+  }, [directiveSubjectId, subjects]);
 
-        await startFocusLock({
-          userId: CURRENT_USER_ID,
-          taskId: task.id,
-          taskTitle: task.title,
-          subjectId: matchedSubject?.subjectId ?? null,
-          subjectName: task.subject ?? matchedSubject?.subjectName ?? null,
-          requiredMinutes: task.requiredMinutes ?? 25,
-        });
-      } finally {
-        setLockingTaskId(null);
-      }
-    },
-    [lockingTaskId, startFocusLock, subjects]
-  );
+  const handleSelectMinutes = (mins: number) => {
+    const clamped = Math.max(1, Math.min(240, Math.round(mins)));
+    setLockMinutes(clamped);
+    setCustomMinutesInput(String(clamped));
+  };
 
-  // Save new subject directly to MySQL via subject-service POST /subjects
+  const triggerEncouragingNudge = useCallback(async () => {
+    cycleNudge();
+    const subjectLabel = activeDirectiveSubject?.subjectName ?? 'your next topic';
+    await sendEncouragingNotification(
+      'StudyNest Companion',
+      `${nudgeMessage} (${subjectLabel} · ${lockMinutes}m)`
+    );
+  }, [activeDirectiveSubject?.subjectName, cycleNudge, lockMinutes, nudgeMessage, sendEncouragingNotification]);
+
+  const handleStartSprint = useCallback(() => {
+    router.push('/timer' as never);
+  }, [router]);
+
   const handleAddSubject = async () => {
     if (!newSubjectName.trim() || saving) return;
     setSaving(true);
@@ -405,6 +393,7 @@ export default function PlanScreen() {
       if (res.ok) {
         const created: BackendSubject = await res.json();
         setSubjects((prev) => [...prev, created]);
+        setDirectiveSubjectId(created.subjectId);
         setNewSubjectName('');
         setNewSubjectDescription('');
         setModalVisible(false);
@@ -421,7 +410,6 @@ export default function PlanScreen() {
     }
   };
 
-  // Delete subject from MySQL via subject-service DELETE /subjects/{subjectId}
   const handleDeleteSubject = async (subject: BackendSubject) => {
     if (deleting) return;
 
@@ -440,6 +428,9 @@ export default function PlanScreen() {
       }
 
       setSubjects((prev) => prev.filter((s) => s.subjectId !== subject.subjectId));
+      if (directiveSubjectId === subject.subjectId) {
+        setDirectiveSubjectId(null);
+      }
       setSelectedSubject(null);
     } catch {
       Alert.alert(
@@ -451,7 +442,6 @@ export default function PlanScreen() {
     }
   };
 
-  // Calculate real logged minutes & task completion per subject
   const getSubjectStats = (subj: BackendSubject) => {
     const subjectSessions = sessions.filter(
       (ses) => ses.subjectId === subj.subjectId
@@ -489,7 +479,6 @@ export default function PlanScreen() {
     ? getSubjectStats(selectedSubject)
     : null;
 
-  // Unified Calendar Events from planner-service + Google Calendar
   const allEvents: UnifiedEvent[] = [
     ...studyTasks.map((t) => ({
       id: `sn-${t.id}`,
@@ -523,17 +512,10 @@ export default function PlanScreen() {
   ];
   const selectedDayEvents = eventsByDate[selectedDate] || [];
 
-  const formatClock = (totalSeconds: number) => {
-    const safe = Math.max(0, Math.floor(totalSeconds));
-    const mins = Math.floor(safe / 60);
-    const secs = safe % 60;
-    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-  };
-
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView style={[styles.safeArea, activeTheme?.bg ? { backgroundColor: activeTheme.bg } : null]} edges={['top']}>
       <ScrollView
-        style={styles.container}
+        style={[styles.container, activeTheme?.bg ? { backgroundColor: activeTheme.bg } : null]}
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
@@ -545,13 +527,11 @@ export default function PlanScreen() {
           />
         }
       >
-        {/* Top Header */}
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>Your study plan</Text>
             <Text style={styles.subtitle}>
-              Coach-enforced pacing · {overridesRemaining}/{weeklyOverrideLimit} overrides left ·{' '}
-              {backgroundViolations} exits
+              Companion pacing · {points} pts · Pick a subject & earn rewards
             </Text>
           </View>
 
@@ -563,51 +543,95 @@ export default function PlanScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Active Lock Banner or Next Directive Gate */}
-        {activeLock?.status === 'LOCKED' ? (
-          <View style={styles.directiveCardLocked}>
-            <View style={styles.directiveTop}>
-              <Text style={styles.directiveBadge}>LOCK ACTIVE</Text>
-              <Text style={styles.directiveTimer}>{formatClock(remainingSeconds)}</Text>
-            </View>
-            <Text style={styles.directiveTitle}>{activeLock.taskTitle}</Text>
-            <TouchableOpacity
-              style={styles.directiveBtn}
-              onPress={() => router.replace('/focus-session' as never)}
-            >
-              <Feather name="lock" size={15} color="#FFFFFF" />
-              <Text style={styles.directiveBtnText}>Return to Focus Lock</Text>
+        <View style={styles.sprintCard}>
+          <View style={styles.sprintTop}>
+            <Text style={styles.sprintBadge}>STUDY COMPANION · {points} PTS</Text>
+            <TouchableOpacity style={styles.nudgeBtn} onPress={triggerEncouragingNudge}>
+              <Feather name="bell" size={13} color="#FCFBF8" />
+              <Text style={styles.nudgeBtnText}>Nudge Me</Text>
             </TouchableOpacity>
           </View>
-        ) : nextDirectiveTask ? (
-          <View style={styles.directiveCard}>
-            <View style={styles.directiveTop}>
-              <Text style={styles.directiveBadge}>
-                {nextDirectiveTask.dueDate < getTodayISO() ? 'OVERDUE DIRECTIVE' : 'NEXT DIRECTIVE'}
-              </Text>
-              <Text style={styles.directiveMeta}>Due {nextDirectiveTask.dueDate}</Text>
-            </View>
-            <Text style={styles.directiveTitle}>{nextDirectiveTask.title}</Text>
-            <Text style={styles.directiveSub}>
-              {nextDirectiveTask.subject || 'General'} · {nextDirectiveTask.requiredMinutes ?? 25} min gate
-            </Text>
-            <TouchableOpacity
-              style={[
-                styles.directiveBtn,
-                lockingTaskId === nextDirectiveTask.id && styles.btnDisabled,
-              ]}
-              disabled={lockingTaskId === nextDirectiveTask.id}
-              onPress={() => handleStartFocusLock(nextDirectiveTask)}
-            >
-              <Feather name="shield" size={15} color="#FFFFFF" />
-              <Text style={styles.directiveBtnText}>
-                {lockingTaskId === nextDirectiveTask.id ? 'Locking…' : 'Start Enforced Lock'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        ) : null}
 
-        {/* Segmented Control */}
+          <Text style={styles.sprintTitle}>
+            {activeDirectiveSubject?.subjectName ?? 'Choose a subject'}
+          </Text>
+          <Text style={styles.sprintSub}>{nudgeMessage}</Text>
+
+          {subjects.length > 0 && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipsRow}
+            >
+              {subjects.map((subj) => {
+                const selected = activeDirectiveSubject?.subjectId === subj.subjectId;
+                return (
+                  <TouchableOpacity
+                    key={subj.subjectId}
+                    style={[styles.chip, selected && styles.chipActive]}
+                    onPress={() => setDirectiveSubjectId(subj.subjectId)}
+                  >
+                    <Text style={[styles.chipText, selected && styles.chipTextActive]}>
+                      {subj.subjectName}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          )}
+
+          <View style={styles.durationRow}>
+            {LOCK_DURATION_PRESETS.map((mins) => {
+              const active = lockMinutes === mins;
+              return (
+                <TouchableOpacity
+                  key={mins}
+                  style={[styles.chip, active && styles.chipActive]}
+                  onPress={() => handleSelectMinutes(mins)}
+                >
+                  <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                    {mins}m
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+            <TextInput
+              style={styles.customMinInput}
+              keyboardType="numeric"
+              maxLength={3}
+              value={customMinutesInput}
+              onChangeText={(txt) => {
+                const digits = txt.replace(/[^0-9]/g, '');
+                setCustomMinutesInput(digits);
+                const num = Number(digits);
+                if (num >= 1 && num <= 240) {
+                  setLockMinutes(num);
+                }
+              }}
+              placeholder="Min"
+              placeholderTextColor="#B8C4B9"
+            />
+          </View>
+
+          <View style={styles.sprintActions}>
+            <TouchableOpacity
+              style={styles.primarySprintBtn}
+              onPress={handleStartSprint}
+            >
+              <Feather name="play" size={15} color="#FFFFFF" />
+              <Text style={styles.primarySprintBtnText}>Start Study Sprint</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.secondarySprintBtn}
+              onPress={() => router.push('/quizzes' as never)}
+            >
+              <Feather name="help-circle" size={15} color="#FCFBF8" />
+              <Text style={styles.secondarySprintBtnText}>Quizzes</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
         <View style={styles.segmentContainer}>
           {(['Subjects', 'Sessions', 'Goals', 'Calendar'] as PlanTab[]).map(
             (tab) => {
@@ -632,7 +656,6 @@ export default function PlanScreen() {
           )}
         </View>
 
-        {/* TAB 1: LIVE SUBJECTS FROM MYSQL */}
         {activeTab === 'Subjects' && (
           <>
             <View style={styles.sectionHeader}>
@@ -700,7 +723,6 @@ export default function PlanScreen() {
           </>
         )}
 
-        {/* TAB 2: LIVE STUDY SESSIONS FROM MYSQL */}
         {activeTab === 'Sessions' && (
           <>
             <View style={styles.sectionHeader}>
@@ -768,7 +790,6 @@ export default function PlanScreen() {
           </>
         )}
 
-        {/* TAB 3: LIVE GOALS (DERIVED FROM REAL TASKS & SESSIONS PER SUBJECT) */}
         {activeTab === 'Goals' && (
           <>
             <View style={styles.sectionHeader}>
@@ -817,7 +838,6 @@ export default function PlanScreen() {
           </>
         )}
 
-        {/* TAB 4: CALENDAR (Real-Time Google Calendar + StudyNest Tasks) */}
         {activeTab === 'Calendar' && (
           <>
             <View style={styles.sectionHeader}>
@@ -1003,11 +1023,11 @@ export default function PlanScreen() {
                     </View>
                     {ev.source === 'studynest' && ev.task && !ev.task.completed ? (
                       <TouchableOpacity
-                        style={styles.lockRowBtn}
-                        onPress={() => handleStartFocusLock(ev.task!)}
+                        style={styles.sprintRowBtn}
+                        onPress={handleStartSprint}
                       >
-                        <Feather name="lock" size={14} color="#344736" />
-                        <Text style={styles.lockRowBtnText}>Lock</Text>
+                        <Feather name="play" size={13} color="#344736" />
+                        <Text style={styles.sprintRowBtnText}>Sprint</Text>
                       </TouchableOpacity>
                     ) : null}
                   </View>
@@ -1018,7 +1038,6 @@ export default function PlanScreen() {
         )}
       </ScrollView>
 
-      {/* Subject Progress Modal (Opens when tapping > on a subject card) */}
       <Modal
         visible={!!selectedSubject}
         transparent
@@ -1128,7 +1147,6 @@ export default function PlanScreen() {
         </View>
       </Modal>
 
-      {/* Add Subject Modal (Saves to MySQL via subject-service) */}
       <Modal
         visible={modalVisible}
         transparent
@@ -1198,26 +1216,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  directiveCard: {
+  sprintCard: {
     backgroundColor: '#344736',
-    borderRadius: 18,
-    padding: 16,
-    marginBottom: 16,
-    gap: 6,
-  },
-  directiveCardLocked: {
-    backgroundColor: '#273829',
     borderRadius: 18,
     padding: 16,
     marginBottom: 16,
     gap: 8,
   },
-  directiveTop: {
+  sprintTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  directiveBadge: {
+  sprintBadge: {
     backgroundColor: '#587863',
     color: '#FFFFFF',
     fontSize: 11,
@@ -1226,12 +1237,52 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
   },
-  directiveMeta: { color: '#DCE3D7', fontSize: 12 },
-  directiveTimer: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
-  directiveTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '700' },
-  directiveSub: { color: '#DCE3D7', fontSize: 12.5 },
-  directiveBtn: {
-    marginTop: 6,
+  nudgeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  nudgeBtnText: { color: '#FCFBF8', fontSize: 11.5, fontWeight: '700' },
+  sprintTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
+  sprintSub: { color: '#DCE3D7', fontSize: 12.5 },
+  chipsRow: { gap: 8, paddingVertical: 2 },
+  chip: {
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  chipActive: { backgroundColor: '#FCFBF8' },
+  chipText: { color: '#FCFBF8', fontSize: 12, fontWeight: '700' },
+  chipTextActive: { color: '#273829' },
+  durationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  customMinInput: {
+    marginLeft: 'auto',
+    width: 58,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    color: '#FFFFFF',
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    fontSize: 12.5,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  sprintActions: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 4,
+  },
+  primarySprintBtn: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1240,8 +1291,19 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 11,
   },
-  directiveBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13.5 },
-  lockRowBtn: {
+  primarySprintBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13.5 },
+  secondarySprintBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  secondarySprintBtnText: { color: '#FCFBF8', fontWeight: '700', fontSize: 13 },
+  sprintRowBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
@@ -1250,7 +1312,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 10,
   },
-  lockRowBtnText: { color: '#344736', fontSize: 12, fontWeight: '700' },
+  sprintRowBtnText: { color: '#344736', fontSize: 12, fontWeight: '700' },
   segmentContainer: {
     flexDirection: 'row',
     backgroundColor: '#E5EAE0',

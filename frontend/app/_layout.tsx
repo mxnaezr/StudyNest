@@ -14,7 +14,7 @@ import {
 } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 
-import { FocusLockProvider, useFocusLock } from '../lib/focusLock';
+import { CompanionProvider, useCompanion } from '../lib/companion';
 
 const AUTH_ROUTES = [
   '/',
@@ -67,7 +67,7 @@ const MORE_TABS = [
   {
     key: 'rewards',
     label: 'Rewards',
-    subtitle: 'Streaks & milestones',
+    subtitle: 'Points, themes & mini-games',
     icon: 'gift' as const,
     route: '/rewards',
     matchPaths: ['/rewards'],
@@ -104,7 +104,6 @@ const MORE_TABS = [
     route: '/notifications',
     matchPaths: ['/notifications'],
   },
-
   {
     key: 'timer',
     label: 'Timer',
@@ -119,11 +118,10 @@ function ShellLayout() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const router = useRouter();
-  const { activeLock } = useFocusLock();
+  const { points } = useCompanion();
   const [moreOpen, setMoreOpen] = useState(false);
 
-  const isFocusLocked = activeLock?.status === 'LOCKED';
-  const showBottomNav = !AUTH_ROUTES.includes(pathname) && !isFocusLocked;
+  const showBottomNav = !AUTH_ROUTES.includes(pathname);
 
   const isMoreActive = useMemo(
     () => MORE_TABS.some((item) => item.matchPaths.includes(pathname)),
@@ -132,19 +130,12 @@ function ShellLayout() {
 
   const navigateTo = (route: string) => {
     setMoreOpen(false);
-    if (isFocusLocked) {
-      if (pathname !== '/focus-session') {
-        router.replace('/focus-session' as any);
-      }
-      return;
-    }
     if (pathname !== route) {
       router.replace(route as any);
     }
   };
 
   const handleSignOut = () => {
-    if (isFocusLocked) return;
     setMoreOpen(false);
     router.replace('/' as any);
   };
@@ -152,9 +143,7 @@ function ShellLayout() {
   return (
     <View style={styles.rootContainer}>
       <View style={styles.screenContainer}>
-        <Stack screenOptions={{ headerShown: false, animation: 'none' }}>
-          <Stack.Screen name="focus-session" options={{ gestureEnabled: false }} />
-        </Stack>
+        <Stack screenOptions={{ headerShown: false, animation: 'none' }} />
       </View>
 
       {showBottomNav && (
@@ -228,7 +217,7 @@ function ShellLayout() {
       )}
 
       <Modal
-        visible={moreOpen && !isFocusLocked}
+        visible={moreOpen}
         transparent
         animationType="fade"
         onRequestClose={() => setMoreOpen(false)}
@@ -248,13 +237,18 @@ function ShellLayout() {
 
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetTitle}>More in StudyNest</Text>
-              <Pressable
-                onPress={() => setMoreOpen(false)}
-                hitSlop={8}
-                accessibilityLabel="Close menu"
-              >
-                <Feather name="x" size={20} color="#526B50" />
-              </Pressable>
+              <View style={styles.sheetHeaderRight}>
+                <View style={styles.pointsPill}>
+                  <Text style={styles.pointsPillText}>{points} pts</Text>
+                </View>
+                <Pressable
+                  onPress={() => setMoreOpen(false)}
+                  hitSlop={8}
+                  accessibilityLabel="Close menu"
+                >
+                  <Feather name="x" size={20} color="#526B50" />
+                </Pressable>
+              </View>
             </View>
 
             <View style={styles.sheetGrid}>
@@ -291,15 +285,12 @@ function ShellLayout() {
             </View>
 
             <Pressable
-              style={[styles.signOutButton, isFocusLocked && styles.signOutDisabled]}
-              disabled={isFocusLocked}
+              style={styles.signOutButton}
               onPress={handleSignOut}
               accessibilityLabel="Log out"
             >
               <Feather name="log-out" size={18} color="#B91C1C" />
-              <Text style={styles.signOutText}>
-                {isFocusLocked ? 'Locked in session' : 'Log out'}
-              </Text>
+              <Text style={styles.signOutText}>Log out</Text>
             </Pressable>
           </Pressable>
         </Pressable>
@@ -311,10 +302,10 @@ function ShellLayout() {
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <FocusLockProvider>
+      <CompanionProvider>
         <StatusBar style="dark" />
         <ShellLayout />
-      </FocusLockProvider>
+      </CompanionProvider>
     </SafeAreaProvider>
   );
 }
@@ -390,6 +381,22 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 14,
   },
+  sheetHeaderRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  pointsPill: {
+    backgroundColor: '#E7EEDF',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  pointsPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#344B36',
+  },
   sheetTitle: {
     fontSize: 17,
     fontWeight: '700',
@@ -444,9 +451,6 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 14,
     backgroundColor: '#FEE2E2',
-  },
-  signOutDisabled: {
-    opacity: 0.45,
   },
   signOutText: {
     fontSize: 14,

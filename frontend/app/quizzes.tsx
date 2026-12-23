@@ -24,6 +24,7 @@ import {
   generateQuiz,
   saveQuizAttempt,
 } from '../lib/quizApi';
+import { useCompanion } from '../lib/companion';
 
 const CURRENT_USER_ID = 1;
 type Step = 'setup' | 'customize' | 'play' | 'review';
@@ -40,6 +41,8 @@ const TYPE_OPTIONS: { key: QuestionType; label: string; desc: string }[] = [
 ];
 
 export default function QuizzesScreen() {
+  const { awardPoints } = useCompanion();
+
   const [step, setStep] = useState<Step>('setup');
 
   // Subjects & documents
@@ -103,6 +106,14 @@ export default function QuizzesScreen() {
       loadDocuments(selectedSubject.subjectId);
     }
   }, [selectedSubject, loadDocuments]);
+
+  const handleSelectSubject = (subj: BackendSubject) => {
+    setSelectedSubject(subj);
+  };
+
+  const handleSelectCount = (n: number) => {
+    setCount(n);
+  };
 
   const handlePickAndUploadFile = async () => {
     if (!selectedSubject) {
@@ -243,6 +254,14 @@ export default function QuizzesScreen() {
     setAnswers((prev) => ({ ...prev, [currentQuestion.id]: value }));
   };
 
+  const isCorrect = (q: QuizQuestion, userAns?: string) => {
+    if (!userAns) return false;
+    return userAns.trim().toLowerCase() === q.correctAnswer.trim().toLowerCase();
+  };
+
+  const computeScore = () =>
+    questions.reduce((sum, q) => sum + (isCorrect(q, answers[q.id]) ? 1 : 0), 0);
+
   const handleCheckOrNext = async () => {
     if (!currentQuestion) return;
 
@@ -278,6 +297,8 @@ export default function QuizzesScreen() {
             totalQuestions: questions.length,
           });
           setAttemptSaved(true);
+          const earned = Math.max(10, score * 10);
+          await awardPoints(earned, `${selectedSubject.subjectName} quiz`);
         } catch (err) {
           console.error('Failed to save attempt:', err);
         }
@@ -285,18 +306,9 @@ export default function QuizzesScreen() {
     }
   };
 
-  const isCorrect = (q: QuizQuestion, userAns?: string) => {
-    if (!userAns) return false;
-    return userAns.trim().toLowerCase() === q.correctAnswer.trim().toLowerCase();
-  };
-
-  const computeScore = () =>
-    questions.reduce((sum, q) => sum + (isCorrect(q, answers[q.id]) ? 1 : 0), 0);
-
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-        {/* STEP 1: SUBJECT & DOCUMENTS */}
         {step === 'setup' && (
           <>
             <View style={styles.topBar}>
@@ -334,7 +346,7 @@ export default function QuizzesScreen() {
                     <TouchableOpacity
                       key={subj.subjectId}
                       style={[styles.subjectChip, active && styles.subjectChipActive]}
-                      onPress={() => setSelectedSubject(subj)}
+                      onPress={() => handleSelectSubject(subj)}
                     >
                       <Text
                         style={[
@@ -414,7 +426,6 @@ export default function QuizzesScreen() {
           </>
         )}
 
-        {/* STEP 2: CUSTOMIZE */}
         {step === 'customize' && (
           <>
             <TouchableOpacity style={styles.backRow} onPress={() => setStep('setup')}>
@@ -435,7 +446,7 @@ export default function QuizzesScreen() {
                   <TouchableOpacity
                     key={n}
                     style={[styles.choicePill, active && styles.choicePillActive]}
-                    onPress={() => setCount(n)}
+                    onPress={() => handleSelectCount(n)}
                   >
                     <Text
                       style={[
@@ -511,7 +522,6 @@ export default function QuizzesScreen() {
           </>
         )}
 
-        {/* STEP 3: PLAY */}
         {step === 'play' && currentQuestion && (
           <>
             <View style={styles.rowBetween}>
@@ -612,7 +622,6 @@ export default function QuizzesScreen() {
           </>
         )}
 
-        {/* STEP 4: REVIEW */}
         {step === 'review' && (
           <>
             <Text style={styles.pageTitle}>A little review</Text>

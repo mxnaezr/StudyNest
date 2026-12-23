@@ -167,7 +167,7 @@ export default function LightTimerScreen() {
             <Text style={styles.modalTitle}>Add study preset</Text>
             <TextInput
               style={styles.input}
-              placeholder="Label (e.g. PDSA practice)"
+              placeholder="Label (e.g. Algorithms practice)"
               placeholderTextColor="#8A9188"
               value={newLabel}
               onChangeText={setNewLabel}

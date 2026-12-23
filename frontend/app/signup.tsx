@@ -1,5 +1,4 @@
-﻿
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import { serviceUrl } from '../lib/config';
 import {
   View,
@@ -14,6 +13,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { Feather } from "@expo/vector-icons";
 
 const API_URL = serviceUrl(8080, '/api/users/register');
 
@@ -241,10 +241,12 @@ export default function SignupScreen() {
               onPress={() => setAcceptedTerms(!acceptedTerms)}
               disabled={loading}
               activeOpacity={0.7}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: acceptedTerms }}
             >
-              <Text style={styles.checkbox}>
-                {acceptedTerms ? "â˜‘" : "â–¡"}
-              </Text>
+              <View style={[styles.checkboxBox, acceptedTerms && styles.checkboxBoxChecked]}>
+                {acceptedTerms && <Feather name="check" size={14} color="#FFFFFF" />}
+              </View>
 
               <Text style={styles.termsText}>
                 I agree to the Terms and Conditions
@@ -408,10 +410,21 @@ const styles = StyleSheet.create({
     marginTop: 22,
   },
 
-  checkbox: {
-    fontSize: 22,
-    color: "#668365",
-    marginRight: 9,
+  checkboxBox: {
+    width: 20,
+    height: 20,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: "#668365",
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 10,
+  },
+
+  checkboxBoxChecked: {
+    backgroundColor: "#668365",
+    borderColor: "#668365",
   },
 
   termsText: {
@@ -468,6 +481,3 @@ const styles = StyleSheet.create({
     marginTop: 25,
   },
 });
-
-
-

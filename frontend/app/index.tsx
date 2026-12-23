@@ -2,17 +2,25 @@
 import {
   View,
   Text,
+  Image,
   TouchableOpacity,
   StyleSheet,
-  SafeAreaView,
+  ScrollView,
   Animated,
   Easing,
   Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
+
+const FEATURES = [
+  { icon: 'check-circle' as const, title: 'Daily task clarity', desc: 'Break coursework into small, finishable steps.', color: '#2B8A57', soft: '#D3F9E5' },
+  { icon: 'book-open' as const, title: 'Structured study plans', desc: 'Track subjects, sessions, and goals in one place.', color: '#1971C2', soft: '#D6EDFF' },
+  { icon: 'help-circle' as const, title: 'Notes-to-quiz practice', desc: 'Turn your study materials into quick self-checks.', color: '#C2255C', soft: '#FFDEEB' },
+];
 
 export default function WelcomeScreen() {
   const router = useRouter();
@@ -23,13 +31,10 @@ export default function WelcomeScreen() {
   const logoScale = useRef(new Animated.Value(0.8)).current;
   const logoOpacity = useRef(new Animated.Value(0)).current;
   const floatAnim = useRef(new Animated.Value(0)).current;
-
   const titleOpacity = useRef(new Animated.Value(0)).current;
   const titleTranslateY = useRef(new Animated.Value(18)).current;
-
   const cardOpacity = useRef(new Animated.Value(0)).current;
   const cardTranslateY = useRef(new Animated.Value(22)).current;
-
   const actionsOpacity = useRef(new Animated.Value(0)).current;
   const actionsTranslateY = useRef(new Animated.Value(24)).current;
 
@@ -38,6 +43,14 @@ export default function WelcomeScreen() {
   const screenTranslateY = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    const timing = (value: Animated.Value, toValue: number, duration: number) =>
+      Animated.timing(value, {
+        toValue,
+        duration,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: USE_NATIVE_DRIVER,
+      });
+
     const entrance = Animated.sequence([
       Animated.parallel([
         Animated.spring(logoScale, {
@@ -46,69 +59,16 @@ export default function WelcomeScreen() {
           tension: 60,
           useNativeDriver: USE_NATIVE_DRIVER,
         }),
-        Animated.timing(logoOpacity, {
-          toValue: 1,
-          duration: 420,
-          useNativeDriver: USE_NATIVE_DRIVER,
-        }),
+        timing(logoOpacity, 1, 420),
       ]),
-      Animated.parallel([
-        Animated.timing(titleOpacity, {
-          toValue: 1,
-          duration: 360,
-          useNativeDriver: USE_NATIVE_DRIVER,
-        }),
-        Animated.timing(titleTranslateY, {
-          toValue: 0,
-          duration: 360,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: USE_NATIVE_DRIVER,
-        }),
-      ]),
-      Animated.parallel([
-        Animated.timing(cardOpacity, {
-          toValue: 1,
-          duration: 360,
-          useNativeDriver: USE_NATIVE_DRIVER,
-        }),
-        Animated.timing(cardTranslateY, {
-          toValue: 0,
-          duration: 360,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: USE_NATIVE_DRIVER,
-        }),
-      ]),
-      Animated.parallel([
-        Animated.timing(actionsOpacity, {
-          toValue: 1,
-          duration: 340,
-          useNativeDriver: USE_NATIVE_DRIVER,
-        }),
-        Animated.timing(actionsTranslateY, {
-          toValue: 0,
-          duration: 340,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: USE_NATIVE_DRIVER,
-        }),
-      ]),
+      Animated.parallel([timing(titleOpacity, 1, 360), timing(titleTranslateY, 0, 360)]),
+      Animated.parallel([timing(cardOpacity, 1, 360), timing(cardTranslateY, 0, 360)]),
+      Animated.parallel([timing(actionsOpacity, 1, 340), timing(actionsTranslateY, 0, 340)]),
     ]);
     entrance.start();
 
     const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(floatAnim, {
-          toValue: -6,
-          duration: 1800,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: USE_NATIVE_DRIVER,
-        }),
-        Animated.timing(floatAnim, {
-          toValue: 0,
-          duration: 1800,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: USE_NATIVE_DRIVER,
-        }),
-      ])
+      Animated.sequence([timing(floatAnim, -6, 1800), timing(floatAnim, 0, 1800)])
     );
     loop.start();
 
@@ -172,145 +132,99 @@ export default function WelcomeScreen() {
     <SafeAreaView style={styles.container}>
       <Animated.View
         style={[
-          styles.inner,
-          {
-            opacity: screenOpacity,
-            transform: [{ translateY: screenTranslateY }],
-          },
+          styles.fill,
+          { opacity: screenOpacity, transform: [{ translateY: screenTranslateY }] },
         ]}
       >
-        {/* Top Emblem & Brand */}
-        <Animated.View
-          style={[
-            styles.logoSection,
-            {
-              opacity: logoOpacity,
-              transform: [{ scale: logoScale }, { translateY: floatAnim }],
-            },
-          ]}
-        >
-          <View style={styles.logoBadge}>
-            <Feather name="git-branch" size={34} color="#FFFFFF" />
-          </View>
-          <Text style={styles.brandName}>StudyNest</Text>
-        </Animated.View>
-
-        {/* Headline */}
-        <Animated.View
-          style={[
-            styles.heroTextBox,
-            {
-              opacity: titleOpacity,
-              transform: [{ translateY: titleTranslateY }],
-            },
-          ]}
-        >
-          <Text style={styles.headline}>
-            A calm space for{'\n'}focused studying.
-          </Text>
-          <Text style={styles.subheadline}>
-            Organize your subjects, stay on top of tasks, and build steady
-            momentum one session at a time.
-          </Text>
-        </Animated.View>
-
-        {/* Highlights Card */}
-        <Animated.View
-          style={[
-            styles.highlightsCard,
-            {
-              opacity: cardOpacity,
-              transform: [{ translateY: cardTranslateY }],
-            },
-          ]}
-        >
-          <View style={styles.featureRow}>
-            <View style={styles.featureIcon}>
-              <Feather name="check-circle" size={18} color="#526B50" />
-            </View>
-            <View style={styles.featureCopy}>
-              <Text style={styles.featureTitle}>Daily task clarity</Text>
-              <Text style={styles.featureDesc}>
-                Break coursework into small, finishable steps.
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.divider} />
-
-          <View style={styles.featureRow}>
-            <View style={styles.featureIcon}>
-              <Feather name="book-open" size={18} color="#526B50" />
-            </View>
-            <View style={styles.featureCopy}>
-              <Text style={styles.featureTitle}>Structured study plans</Text>
-              <Text style={styles.featureDesc}>
-                Track subjects, sessions, and goals in one place.
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.divider} />
-
-          <View style={styles.featureRow}>
-            <View style={styles.featureIcon}>
-              <Feather name="help-circle" size={18} color="#526B50" />
-            </View>
-            <View style={styles.featureCopy}>
-              <Text style={styles.featureTitle}>Notes-to-quiz practice</Text>
-              <Text style={styles.featureDesc}>
-                Turn your study materials into quick self-checks.
-              </Text>
-            </View>
-          </View>
-        </Animated.View>
-
-        {/* Action Buttons */}
-        <Animated.View
-          style={[
-            styles.actionsBox,
-            {
-              opacity: actionsOpacity,
-              transform: [{ translateY: actionsTranslateY }],
-            },
-          ]}
-        >
-          <TouchableOpacity
-            style={styles.primaryButton}
-            activeOpacity={0.85}
-            disabled={navigating}
-            onPress={() => navigateWithTransition('/signup')}
+        <ScrollView contentContainerStyle={styles.inner}>
+          <Animated.View
+            style={[
+              styles.center,
+              { opacity: logoOpacity, transform: [{ scale: logoScale }, { translateY: floatAnim }] },
+            ]}
           >
-            <Text style={styles.primaryButtonText}>Create Account</Text>
-            <Feather name="arrow-right" size={18} color="#FFFFFF" />
-          </TouchableOpacity>
+            <View style={styles.logoBadge}>
+              <Image
+                source={require('../src/assets/StudyNest-book-logo.png')}
+                style={styles.logoImage}
+                resizeMode="cover"
+              />
+            </View>
+            <Text style={styles.brandName}>StudyNest</Text>
+          </Animated.View>
 
-          <TouchableOpacity
-            style={styles.secondaryButton}
-            activeOpacity={0.85}
-            disabled={navigating}
-            onPress={() => navigateWithTransition('/login')}
+          <Animated.View
+            style={[
+              styles.center,
+              { opacity: titleOpacity, transform: [{ translateY: titleTranslateY }] },
+            ]}
           >
-            <Text style={styles.secondaryButtonText}>Log In</Text>
-          </TouchableOpacity>
+            <Text style={styles.headline}>A calm space for{'\n'}focused studying.</Text>
+            <Text style={styles.subheadline}>
+              Organize your subjects, stay on top of tasks, and build steady momentum one
+              session at a time.
+            </Text>
+          </Animated.View>
 
-          <Text style={styles.footer}>
-            Made for your little study moments {'\u2661'}
-          </Text>
-        </Animated.View>
+          <Animated.View
+            style={[
+              styles.card,
+              { opacity: cardOpacity, transform: [{ translateY: cardTranslateY }] },
+            ]}
+          >
+            {FEATURES.map((f) => (
+              <View key={f.title} style={styles.featureRow}>
+                <View style={[styles.featureIcon, { backgroundColor: f.soft }]}>
+                  <Feather name={f.icon} size={18} color={f.color} />
+                </View>
+                <View style={styles.fill}>
+                  <Text style={styles.featureTitle}>{f.title}</Text>
+                  <Text style={styles.featureDesc}>{f.desc}</Text>
+                </View>
+              </View>
+            ))}
+          </Animated.View>
+
+          <Animated.View
+            style={[
+              styles.actions,
+              { opacity: actionsOpacity, transform: [{ translateY: actionsTranslateY }] },
+            ]}
+          >
+            <TouchableOpacity
+              style={styles.primaryButton}
+              activeOpacity={0.85}
+              disabled={navigating}
+              onPress={() => navigateWithTransition('/signup')}
+            >
+              <Text style={styles.primaryText}>Create Account</Text>
+              <Feather name="arrow-right" size={18} color="#FFFFFF" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.secondaryButton}
+              activeOpacity={0.85}
+              disabled={navigating}
+              onPress={() => navigateWithTransition('/login')}
+            >
+              <Text style={styles.secondaryText}>Log In</Text>
+            </TouchableOpacity>
+
+            <Text style={styles.footer}>Made for your little study moments {'\u2661'}</Text>
+          </Animated.View>
+        </ScrollView>
       </Animated.View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F5F5EC',
-  },
+  container: { flex: 1, backgroundColor: '#F3FAF6' },
+  fill: { flex: 1 },
   inner: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'space-between',
+    gap: 16,
     paddingHorizontal: 24,
     paddingTop: 28,
     paddingBottom: 22,
@@ -318,123 +232,62 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  logoSection: {
-    alignItems: 'center',
-    marginTop: 8,
-  },
+  center: { alignItems: 'center' },
   logoBadge: {
-    width: 68,
-    height: 68,
-    borderRadius: 22,
-    backgroundColor: '#668365',
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 96,
+    height: 96,
+    borderRadius: 24,
+    overflow: 'hidden',
+    backgroundColor: '#F3E8CE',
     marginBottom: 12,
-    shadowColor: '#344B36',
-    shadowOpacity: 0.14,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
   },
-  brandName: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#526B50',
+  logoImage: {
+    width: '100%',
+    height: '100%',
   },
-  heroTextBox: {
-    alignItems: 'center',
-    marginVertical: 10,
-  },
+  brandName: { fontSize: 28, fontWeight: '800', color: '#2B8A57' },
   headline: {
     fontSize: 29,
-    fontWeight: 'bold',
-    color: '#344B36',
+    fontWeight: '800',
+    color: '#183A2A',
     textAlign: 'center',
     lineHeight: 36,
   },
   subheadline: {
     fontSize: 14,
-    color: '#767D73',
+    color: '#4B6B5B',
     textAlign: 'center',
     lineHeight: 21,
     marginTop: 10,
-    paddingHorizontal: 8,
   },
-  highlightsCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 22,
-    padding: 18,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 2,
-  },
-  featureRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 13,
-    paddingVertical: 6,
-  },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 18, gap: 14 },
+  featureRow: { flexDirection: 'row', alignItems: 'center', gap: 13 },
   featureIcon: {
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: '#E7EEDF',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  featureCopy: {
-    flex: 1,
-  },
-  featureTitle: {
-    fontSize: 14.5,
-    fontWeight: '700',
-    color: '#344B36',
-  },
-  featureDesc: {
-    fontSize: 12.5,
-    color: '#858B79',
-    marginTop: 2,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#EFECE4',
-    marginVertical: 8,
-  },
-  actionsBox: {
-    gap: 11,
-  },
+  featureTitle: { fontSize: 14.5, fontWeight: '700', color: '#183A2A' },
+  featureDesc: { fontSize: 12.5, color: '#4B6B5B', marginTop: 2 },
+  actions: { gap: 11 },
   primaryButton: {
-    backgroundColor: '#668365',
-    borderRadius: 14,
+    backgroundColor: '#2B8A57',
+    borderRadius: 16,
     paddingVertical: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  primaryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
+  primaryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   secondaryButton: {
-    backgroundColor: '#E7EEDF',
-    borderRadius: 14,
+    backgroundColor: '#D3F9E5',
+    borderRadius: 16,
     paddingVertical: 15,
     alignItems: 'center',
-    justifyContent: 'center',
   },
-  secondaryButtonText: {
-    color: '#344B36',
-    fontSize: 15,
-    fontWeight: 'bold',
-  },
-  footer: {
-    textAlign: 'center',
-    color: '#A0A393',
-    fontSize: 12,
-    marginTop: 6,
-  },
+  secondaryText: { color: '#1E6B43', fontSize: 15, fontWeight: '700' },
+  footer: { textAlign: 'center', color: '#5D7D6D', fontSize: 12, marginTop: 6 },
 });

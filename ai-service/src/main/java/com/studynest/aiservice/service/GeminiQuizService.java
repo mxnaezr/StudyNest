@@ -12,6 +12,7 @@ import java.util.*;
 
 @Service
 public class GeminiQuizService {
+    private static final int MAX_PROMPT_CHARS = 12000;
 
     private final RestClient restClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -30,10 +31,11 @@ public class GeminiQuizService {
     }
 
     public GenerateQuizResponse generateQuiz(GenerateQuizRequest req, String sourceText) {
+        String safeSource = safeSource == null ? "" : (safeSource.length() > MAX_PROMPT_CHARS ? safeSource.substring(0, MAX_PROMPT_CHARS) : safeSource);
         if (apiKey == null || apiKey.isBlank()) {
             throw new IllegalStateException("app.ai.api-key is not configured.");
         }
-        if (sourceText == null || sourceText.isBlank()) {
+        if (safeSource == null || safeSource.isBlank()) {
             throw new IllegalArgumentException("No subject documents or notes provided for quiz generation.");
         }
 
@@ -61,7 +63,7 @@ public class GeminiQuizService {
 
                 Study material:
                 %s
-                """.formatted(count, difficulty, req.subjectName(), String.join(",", types), sourceText);
+                """.formatted(count, difficulty, req.subjectName(), String.join(",", types), safeSource);
 
         Map<String, Object> body = Map.of(
                 "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
