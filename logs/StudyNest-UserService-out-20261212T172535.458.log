@@ -1,0 +1,57 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.2)
+
+2026-12-12T17:35:05.388+05:30  INFO 8740 --- [user-service] [           main] c.s.user_service.UserServiceApplication  : Starting UserServiceApplication v0.0.1-SNAPSHOT using Java 17.0.20.1 with PID 8740 (D:\New class work\StudyNest\user-service\target\user-service-0.0.1-SNAPSHOT.jar started by DESKTOP-P0IOFCM$ in D:\New class work\StudyNest\user-service)
+2026-12-12T17:35:05.397+05:30  INFO 8740 --- [user-service] [           main] c.s.user_service.UserServiceApplication  : No active profile set, falling back to 1 default profile: "default"
+2026-12-12T17:35:11.415+05:30  INFO 8740 --- [user-service] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-12T17:35:11.707+05:30  INFO 8740 --- [user-service] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 207 ms. Found 2 JPA repository interfaces.
+2026-12-12T17:35:15.627+05:30  INFO 8740 --- [user-service] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8080 (http)
+2026-12-12T17:35:15.717+05:30  INFO 8740 --- [user-service] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-12T17:35:15.717+05:30  INFO 8740 --- [user-service] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
+2026-12-12T17:35:15.810+05:30  INFO 8740 --- [user-service] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 9950 ms
+2026-12-12T17:35:17.355+05:30  INFO 8740 --- [user-service] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-12T17:35:18.419+05:30  INFO 8740 --- [user-service] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.4.13.Final
+2026-12-12T17:35:20.846+05:30  INFO 8740 --- [user-service] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-12T17:35:21.254+05:30  INFO 8740 --- [user-service] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-12T17:35:21.754+05:30  INFO 8740 --- [user-service] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@5e6522a6
+2026-12-12T17:35:21.757+05:30  INFO 8740 --- [user-service] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-12T17:35:22.587+05:30  INFO 8740 --- [user-service] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:mysql://localhost:3306/studynest_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC]
+	Database driver: MySQL Connector/J
+	Database dialect: MySQLDialect
+	Database version: 8.0.46
+	Default catalog/schema: studynest_db/undefined
+	Autocommit mode: undefined/unknown
+	Isolation level: REPEATABLE_READ [default REPEATABLE_READ]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-12T17:35:26.852+05:30  INFO 8740 --- [user-service] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-12T17:35:26.950+05:30  INFO 8740 --- [user-service] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-12T17:35:27.436+05:30  INFO 8740 --- [user-service] [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-12T17:35:28.337+05:30  WARN 8740 --- [user-service] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-12-12T17:35:29.254+05:30  INFO 8740 --- [user-service] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8080 (http) with context path '/'
+2026-12-12T17:35:29.278+05:30  INFO 8740 --- [user-service] [           main] c.s.user_service.UserServiceApplication  : Started UserServiceApplication in 27.872 seconds (process running for 38.132)
+2026-12-12T18:03:27.288+05:30  WARN 8740 --- [user-service] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=6m35s81ms26탎600ns).
+2026-12-12T18:28:17.065+05:30  WARN 8740 --- [user-service] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=24m49s780ms586탎300ns).
+2026-12-12T18:31:57.269+05:30  WARN 8740 --- [user-service] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=3m40s204ms273탎).
+2026-12-12T19:33:30.709+05:30  WARN 8740 --- [user-service] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=56m3s333ms516탎800ns).
+2026-12-12T20:21:08.887+05:30  WARN 8740 --- [user-service] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=47m38s178ms291탎).
+2026-12-12T22:14:49.554+05:30  WARN 8740 --- [user-service] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=1m38s603ms863탎500ns).
+2026-12-12T22:19:54.231+05:30  WARN 8740 --- [user-service] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=5m4s677ms578탎600ns).
+2026-12-12T22:30:13.589+05:30  WARN 8740 --- [user-service] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=9m49s353ms444탎900ns).
+2026-12-12T22:35:23.307+05:30  WARN 8740 --- [user-service] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=5m9s718ms18탎200ns).
+2026-12-12T22:55:23.050+05:30  WARN 8740 --- [user-service] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=19m59s742ms968탎900ns).
+2026-12-12T22:55:34.812+05:30  INFO 8740 --- [user-service] [ionShutdownHook] o.s.boot.tomcat.GracefulShutdown         : Commencing graceful shutdown. Waiting for active requests to complete
+2026-12-12T22:55:35.295+05:30  INFO 8740 --- [user-service] [tomcat-shutdown] o.s.boot.tomcat.GracefulShutdown         : Graceful shutdown complete
+2026-12-12T22:55:35.355+05:30  INFO 8740 --- [user-service] [ionShutdownHook] j.LocalContainerEntityManagerFactoryBean : Closing JPA EntityManagerFactory for persistence unit 'default'
+2026-12-12T22:55:35.449+05:30  INFO 8740 --- [user-service] [ionShutdownHook] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown initiated...
+2026-12-12T22:55:35.458+05:30  INFO 8740 --- [user-service] [ionShutdownHook] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown completed.

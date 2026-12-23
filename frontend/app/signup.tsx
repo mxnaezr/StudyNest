@@ -1,5 +1,6 @@
-
+﻿
 import React, { useState } from "react";
+import { serviceUrl } from '../lib/config';
 import {
   View,
   Text,
@@ -14,7 +15,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 
-const API_URL = "http://localhost:8080/api/users/register";
+const API_URL = serviceUrl(8080, '/api/users/register');
 
 export default function SignupScreen() {
   const router = useRouter();
@@ -242,7 +243,7 @@ export default function SignupScreen() {
               activeOpacity={0.7}
             >
               <Text style={styles.checkbox}>
-                {acceptedTerms ? "☑" : "□"}
+                {acceptedTerms ? "â˜‘" : "â–¡"}
               </Text>
 
               <Text style={styles.termsText}>
@@ -292,7 +293,7 @@ export default function SignupScreen() {
           </View>
 
           <Text style={styles.footer}>
-            Made for your little study moments ♡
+            Made for your little study moments
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -467,3 +468,6 @@ const styles = StyleSheet.create({
     marginTop: 25,
   },
 });
+
+
+

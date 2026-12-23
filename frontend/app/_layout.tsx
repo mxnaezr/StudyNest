@@ -1,9 +1,20 @@
-import React from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import {
+  View,
+  Text,
+  Pressable,
+  Modal,
+  StyleSheet,
+} from 'react-native';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import {
+  SafeAreaProvider,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
+
+import { FocusLockProvider, useFocusLock } from '../lib/focusLock';
 
 const AUTH_ROUTES = [
   '/',
@@ -13,7 +24,7 @@ const AUTH_ROUTES = [
   '/reset-password',
 ];
 
-const NAV_TABS = [
+const PRIMARY_TABS = [
   {
     key: 'home',
     label: 'Home',
@@ -42,9 +53,13 @@ const NAV_TABS = [
     route: '/quizzes',
     matchPaths: ['/quizzes', '/notes-to-quiz'],
   },
+];
+
+const MORE_TABS = [
   {
     key: 'music',
     label: 'Music',
+    subtitle: 'Focus audio & lo-fi',
     icon: 'music' as const,
     route: '/music',
     matchPaths: ['/music'],
@@ -52,6 +67,7 @@ const NAV_TABS = [
   {
     key: 'rewards',
     label: 'Rewards',
+    subtitle: 'Streaks & milestones',
     icon: 'gift' as const,
     route: '/rewards',
     matchPaths: ['/rewards'],
@@ -59,75 +75,246 @@ const NAV_TABS = [
   {
     key: 'progress',
     label: 'Progress',
+    subtitle: 'Reports & analytics',
     icon: 'bar-chart-2' as const,
     route: '/reports',
     matchPaths: ['/reports'],
   },
   {
-    key: 'you',
-    label: 'You',
+    key: 'profile',
+    label: 'Profile',
+    subtitle: 'Account details',
     icon: 'user' as const,
     route: '/profile',
-    matchPaths: ['/profile', '/settings'],
+    matchPaths: ['/profile'],
+  },
+  {
+    key: 'settings',
+    label: 'Settings',
+    subtitle: 'App preferences',
+    icon: 'settings' as const,
+    route: '/settings',
+    matchPaths: ['/settings'],
+  },
+  {
+    key: 'notifications',
+    label: 'Notifications',
+    subtitle: 'Reminders & alerts',
+    icon: 'bell' as const,
+    route: '/notifications',
+    matchPaths: ['/notifications'],
+  },
+
+  {
+    key: 'timer',
+    label: 'Timer',
+    subtitle: 'Light & self-paced',
+    icon: 'clock' as const,
+    route: '/timer',
+    matchPaths: ['/timer'],
   },
 ];
 
-export default function RootLayout() {
+function ShellLayout() {
+  const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const router = useRouter();
+  const { activeLock } = useFocusLock();
+  const [moreOpen, setMoreOpen] = useState(false);
 
-  const showBottomNav = !AUTH_ROUTES.includes(pathname);
+  const isFocusLocked = activeLock?.status === 'LOCKED';
+  const showBottomNav = !AUTH_ROUTES.includes(pathname) && !isFocusLocked;
+
+  const isMoreActive = useMemo(
+    () => MORE_TABS.some((item) => item.matchPaths.includes(pathname)),
+    [pathname]
+  );
+
+  const navigateTo = (route: string) => {
+    setMoreOpen(false);
+    if (isFocusLocked) {
+      if (pathname !== '/focus-session') {
+        router.replace('/focus-session' as any);
+      }
+      return;
+    }
+    if (pathname !== route) {
+      router.replace(route as any);
+    }
+  };
+
+  const handleSignOut = () => {
+    if (isFocusLocked) return;
+    setMoreOpen(false);
+    router.replace('/' as any);
+  };
 
   return (
-    <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <View style={styles.rootContainer}>
-        <View style={styles.screenContainer}>
-          <Stack screenOptions={{ headerShown: false, animation: 'none' }} />
-        </View>
+    <View style={styles.rootContainer}>
+      <View style={styles.screenContainer}>
+        <Stack screenOptions={{ headerShown: false, animation: 'none' }}>
+          <Stack.Screen name="focus-session" options={{ gestureEnabled: false }} />
+        </Stack>
+      </View>
 
-        {showBottomNav && (
-          <View style={styles.bottomNavWrapper}>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.bottomNavContent}
+      {showBottomNav && (
+        <View
+          style={[
+            styles.bottomNavWrapper,
+            { paddingBottom: Math.max(insets.bottom, 10) },
+          ]}
+        >
+          <View style={styles.bottomNavRow}>
+            {PRIMARY_TABS.map((tab) => {
+              const isActive = tab.matchPaths.includes(pathname);
+              return (
+                <Pressable
+                  key={tab.key}
+                  style={styles.navItem}
+                  onPress={() => navigateTo(tab.route)}
+                >
+                  <View
+                    style={
+                      isActive ? styles.activeNavIcon : styles.inactiveNavIcon
+                    }
+                  >
+                    <Feather
+                      name={tab.icon}
+                      size={20}
+                      color={isActive ? '#526B50' : '#858B79'}
+                    />
+                  </View>
+                  <Text
+                    numberOfLines={1}
+                    style={isActive ? styles.activeNavText : styles.navText}
+                  >
+                    {tab.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+
+            <Pressable
+              style={styles.navItem}
+              onPress={() => setMoreOpen(true)}
+              accessibilityLabel="More destinations"
             >
-              {NAV_TABS.map((tab) => {
-                const isActive = tab.matchPaths.includes(pathname);
+              <View
+                style={
+                  isMoreActive || moreOpen
+                    ? styles.activeNavIcon
+                    : styles.inactiveNavIcon
+                }
+              >
+                <Feather
+                  name="grid"
+                  size={20}
+                  color={isMoreActive || moreOpen ? '#526B50' : '#858B79'}
+                />
+              </View>
+              <Text
+                numberOfLines={1}
+                style={
+                  isMoreActive || moreOpen
+                    ? styles.activeNavText
+                    : styles.navText
+                }
+              >
+                More
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
+
+      <Modal
+        visible={moreOpen && !isFocusLocked}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMoreOpen(false)}
+      >
+        <Pressable
+          style={styles.sheetBackdrop}
+          onPress={() => setMoreOpen(false)}
+        >
+          <Pressable
+            style={[
+              styles.sheetCard,
+              { paddingBottom: Math.max(insets.bottom + 14, 24) },
+            ]}
+            onPress={() => {}}
+          >
+            <View style={styles.sheetHandle} />
+
+            <View style={styles.sheetHeader}>
+              <Text style={styles.sheetTitle}>More in StudyNest</Text>
+              <Pressable
+                onPress={() => setMoreOpen(false)}
+                hitSlop={8}
+                accessibilityLabel="Close menu"
+              >
+                <Feather name="x" size={20} color="#526B50" />
+              </Pressable>
+            </View>
+
+            <View style={styles.sheetGrid}>
+              {MORE_TABS.map((item) => {
+                const active = item.matchPaths.includes(pathname);
                 return (
                   <Pressable
-                    key={tab.key}
-                    style={styles.navItem}
-                    onPress={() => {
-                      if (pathname !== tab.route) {
-                        router.replace(tab.route as any);
-                      }
-                    }}
+                    key={item.key}
+                    style={[
+                      styles.sheetTile,
+                      active && styles.sheetTileActive,
+                    ]}
+                    onPress={() => navigateTo(item.route)}
                   >
                     <View
-                      style={
-                        isActive ? styles.activeNavIcon : styles.inactiveNavIcon
-                      }
+                      style={[
+                        styles.sheetIconBox,
+                        active && styles.sheetIconBoxActive,
+                      ]}
                     >
                       <Feather
-                        name={tab.icon}
-                        size={20}
-                        color={isActive ? '#526B50' : '#858B79'}
+                        name={item.icon}
+                        size={19}
+                        color={active ? '#FFFFFF' : '#526B50'}
                       />
                     </View>
-                    <Text
-                      style={isActive ? styles.activeNavText : styles.navText}
-                    >
-                      {tab.label}
+                    <Text style={styles.sheetLabel}>{item.label}</Text>
+                    <Text numberOfLines={1} style={styles.sheetSubtitle}>
+                      {item.subtitle}
                     </Text>
                   </Pressable>
                 );
               })}
-            </ScrollView>
-          </View>
-        )}
-      </View>
+            </View>
+
+            <Pressable
+              style={[styles.signOutButton, isFocusLocked && styles.signOutDisabled]}
+              disabled={isFocusLocked}
+              onPress={handleSignOut}
+              accessibilityLabel="Log out"
+            >
+              <Feather name="log-out" size={18} color="#B91C1C" />
+              <Text style={styles.signOutText}>
+                {isFocusLocked ? 'Locked in session' : 'Log out'}
+              </Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <FocusLockProvider>
+        <StatusBar style="dark" />
+        <ShellLayout />
+      </FocusLockProvider>
     </SafeAreaProvider>
   );
 }
@@ -144,40 +331,126 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
     borderTopColor: '#E8EAE2',
-    paddingTop: 9,
-    paddingBottom: 9,
+    paddingTop: 8,
   },
-  bottomNavContent: {
-    flexGrow: 1,
+  bottomNavRow: {
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'center',
-    paddingHorizontal: 10,
-    gap: 8,
+    paddingHorizontal: 8,
   },
   navItem: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    minWidth: 54,
+    gap: 3,
   },
   activeNavIcon: {
     backgroundColor: '#E7EEDF',
     borderRadius: 12,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 5,
   },
   inactiveNavIcon: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 5,
   },
   navText: {
-    fontSize: 10,
+    fontSize: 10.5,
     color: '#858B79',
   },
   activeNavText: {
-    fontSize: 10,
+    fontSize: 10.5,
     color: '#526B50',
-    fontWeight: 'bold',
+    fontWeight: '700',
+  },
+  sheetBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(34, 44, 35, 0.38)',
+    justifyContent: 'flex-end',
+  },
+  sheetCard: {
+    backgroundColor: '#FCFBF8',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+  },
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#D6DDD1',
+    alignSelf: 'center',
+    marginBottom: 14,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  sheetTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#344B36',
+  },
+  sheetGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  sheetTile: {
+    flexBasis: '47%',
+    flexGrow: 1,
+    backgroundColor: '#F5F5EC',
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#E8EAE2',
+  },
+  sheetTileActive: {
+    backgroundColor: '#E7EEDF',
+    borderColor: '#668365',
+  },
+  sheetIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    backgroundColor: '#E7EEDF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  sheetIconBoxActive: {
+    backgroundColor: '#587863',
+  },
+  sheetLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#344B36',
+  },
+  sheetSubtitle: {
+    fontSize: 11.5,
+    color: '#767D73',
+    marginTop: 2,
+  },
+  signOutButton: {
+    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 13,
+    borderRadius: 14,
+    backgroundColor: '#FEE2E2',
+  },
+  signOutDisabled: {
+    opacity: 0.45,
+  },
+  signOutText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#B91C1C',
   },
 });

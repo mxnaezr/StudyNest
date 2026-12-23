@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback } from 'react';
+import { serviceUrl } from '../lib/config';
 import {
   View,
   Text,
@@ -18,15 +19,9 @@ import { Feather } from '@expo/vector-icons';
 // IMPORTANT:
 // - Keep "localhost" if testing in a web browser on your PC.
 // - If testing on a physical phone via Expo Go, replace "localhost" with your PC's Wi-Fi IPv4 address.
-const TASKS_API_URL =
-  Platform.OS === 'android'
-    ? 'http://10.0.2.2:8081/api/tasks'
-    : 'http://localhost:8081/api/tasks';
+const TASKS_API_URL = serviceUrl(8081, '/api/tasks');
 
-const SUBJECTS_API_URL =
-  Platform.OS === 'android'
-    ? 'http://10.0.2.2:8082/subject-service/api/subjects'
-    : 'http://localhost:8082/subject-service/api/subjects';
+const SUBJECTS_API_URL = serviceUrl(8082, '/subject-service/api/subjects');
 
 // Temporary default userId until your teammate's login screen stores the logged-in user's ID
 const CURRENT_USER_ID = 1;
@@ -478,10 +473,10 @@ export default function TasksScreen() {
                   <Text style={styles.taskMeta}>
                     {task.subject}
                     {activeTab !== 'today'
-                      ? ` · ${formatShortDate(task.dueDate)}`
+                      ? ` Â· ${formatShortDate(task.dueDate)}`
                       : ''}
                     {task.dueTime
-                      ? ` · Due at ${formatTime12Hour(task.dueTime)}`
+                      ? ` Â· Due at ${formatTime12Hour(task.dueTime)}`
                       : ''}
                   </Text>
                 </View>
@@ -520,7 +515,7 @@ export default function TasksScreen() {
                 <View style={styles.taskTextWrapper}>
                   <Text style={styles.taskTitleCompleted}>{task.title}</Text>
                   <Text style={styles.taskMeta}>
-                    {task.subject} ·{' '}
+                    {task.subject} Â·{' '}
                     {formatCompletedTimestamp(task.completedAt)}
                   </Text>
                 </View>
@@ -977,3 +972,5 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
 });
+
+

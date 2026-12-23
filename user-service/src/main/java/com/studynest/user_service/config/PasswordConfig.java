@@ -1,4 +1,4 @@
-package main.java.com.studynest.user_service.config;
+package com.studynest.user_service.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import {
   View,
@@ -14,8 +14,9 @@ import {
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { serviceUrl } from '../lib/config';
 
-const API_URL = 'http://localhost:8080/api/users/reset-password';
+const API_URL = serviceUrl(8080, '/api/users/reset-password');
 
 export default function ResetPasswordScreen() {
   const router = useRouter();
@@ -123,7 +124,7 @@ export default function ResetPasswordScreen() {
 
             <Text style={styles.logo}>StudyNest</Text>
             <Text style={styles.tagline}>
-              Your little space to grow ♡
+              Your little space to grow â™¡
             </Text>
           </View>
 
@@ -278,7 +279,7 @@ export default function ResetPasswordScreen() {
           </View>
 
           <Text style={styles.footer}>
-            Made for your little study moments ♡
+            Made for your little study moments â™¡
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -439,3 +440,4 @@ const styles = StyleSheet.create({
     marginTop: 25,
   },
 });
+

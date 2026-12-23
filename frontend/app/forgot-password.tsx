@@ -1,5 +1,6 @@
-
+﻿
 import React, { useState } from 'react';
+import { serviceUrl } from '../lib/config';
 import {
   View,
   Text,
@@ -15,7 +16,7 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
-const API_URL = 'http://localhost:8080/api/users/forgot-password';
+const API_URL = serviceUrl(8080, '/api/users/forgot-password');
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -112,7 +113,7 @@ export default function ForgotPasswordScreen() {
 
             <Text style={styles.logo}>StudyNest</Text>
             <Text style={styles.tagline}>
-              Your little space to grow ♡
+              Your little space to grow â™¡
             </Text>
           </View>
 
@@ -238,7 +239,7 @@ export default function ForgotPasswordScreen() {
           </View>
 
           <Text style={styles.footer}>
-            Made for your little study moments ♡
+            Made for your little study moments â™¡
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -402,3 +403,5 @@ const styles = StyleSheet.create({
     marginTop: 25,
   },
 });
+
+

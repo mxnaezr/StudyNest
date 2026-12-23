@@ -1,7 +1,56 @@
+import Constants from "expo-constants";
+import { Platform } from "react-native";
 
-const USER_API_URL = "http://localhost:8080/api";
-const TASK_API_URL = "http://localhost:8081/api";
+// Laptop Mobile Hotspot IPv4 from `ipconfig` (Wireless LAN adapter Local Area Connection* 10)
+const HOTSPOT_IP = "192.168.137.1";
+const REQUEST_TIMEOUT_MS = 10000;
 
+function getExpoDevHost(): string | null {
+  const hostUri =
+    Constants.expoConfig?.hostUri ??
+    (
+      Constants as unknown as {
+        manifest2?: { extra?: { expoGo?: { debuggerHost?: string } } };
+      }
+    ).manifest2?.extra?.expoGo?.debuggerHost;
+
+  if (!hostUri) return null;
+  return hostUri.split(":")[0] || null;
+}
+
+function getApiHost(): string {
+  // 1. Explicit override (e.g. .env -> EXPO_PUBLIC_API_HOST=192.168.137.1 or production domain)
+  if (process.env.EXPO_PUBLIC_API_HOST) {
+    return process.env.EXPO_PUBLIC_API_HOST;
+  }
+
+  // 2. Web browser runs on the same machine as localhost services
+  if (Platform.OS === "web") {
+    return "localhost";
+  }
+
+  // 3. Expo dev host when connected over LAN/Expo Go
+  const devHost = getExpoDevHost();
+  if (devHost && devHost !== "localhost" && devHost !== "127.0.0.1") {
+    return devHost;
+  }
+
+  // 4. Android emulator loopback to host PC
+  if (Platform.OS === "android" && Constants.isDevice === false) {
+    return "10.0.2.2";
+  }
+
+  // 5. Physical phone connected to laptop hotspot / LAN
+  return HOTSPOT_IP;
+}
+
+const API_HOST = getApiHost();
+
+export const USER_API_URL = `http://${API_HOST}:8080/api`;
+export const TASK_API_URL = `http://${API_HOST}:8081/api`;
+export const SUBJECT_API_URL = `http://${API_HOST}:8082/subject-service/api`;
+export const SESSION_API_URL = `http://${API_HOST}:8083/session-service/api`;
+export const AI_API_URL = `http://${API_HOST}:8085/ai-service/api`; // update port/context path if Ai-Services differs
 
 // USER TYPES
 
@@ -10,7 +59,6 @@ export interface User {
   name: string;
   email: string;
 }
-
 
 // TASK TYPES
 
@@ -40,11 +88,34 @@ export interface TaskStatistics {
 
 // SHARED API HELPER
 
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit = {},
+  timeoutMs = REQUEST_TIMEOUT_MS
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error(`Request timed out connecting to ${url}`);
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function apiRequest<T>(
   url: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const response = await fetch(url, {
+  const response = await fetchWithTimeout(url, {
     ...options,
     headers: {
       "Content-Type": "application/json",
@@ -64,7 +135,6 @@ async function apiRequest<T>(
   return data as T;
 }
 
-
 // LOGIN
 
 export async function loginUser(
@@ -76,7 +146,6 @@ export async function loginUser(
     body: JSON.stringify({ email, password }),
   });
 }
-
 
 // REGISTER
 
@@ -91,7 +160,6 @@ export async function registerUser(
   });
 }
 
-
 // FORGOT PASSWORD
 
 export async function forgotPassword(email: string) {
@@ -100,7 +168,6 @@ export async function forgotPassword(email: string) {
     body: JSON.stringify({ email }),
   });
 }
-
 
 // RESET PASSWORD
 
@@ -190,7 +257,7 @@ export async function deleteTask(
   userId: number,
   taskId: number
 ): Promise<void> {
-  const response = await fetch(
+  const response = await fetchWithTimeout(
     `${TASK_API_URL}/tasks/${taskId}/user/${userId}`,
     {
       method: "DELETE",

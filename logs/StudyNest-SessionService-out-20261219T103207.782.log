@@ -1,0 +1,42 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.2)
+
+2026-12-19T16:01:37.576+05:30  INFO 7372 --- [session-service] [           main] c.s.s.SessionServiceApplication          : Starting SessionServiceApplication v0.0.1-SNAPSHOT using Java 17.0.20.1 with PID 7372 (D:\New class work\StudyNest\session-service\target\session-service-0.0.1-SNAPSHOT.jar started by DESKTOP-P0IOFCM$ in D:\New class work\StudyNest\session-service)
+2026-12-19T16:01:37.614+05:30  INFO 7372 --- [session-service] [           main] c.s.s.SessionServiceApplication          : No active profile set, falling back to 1 default profile: "default"
+2026-12-19T16:01:43.750+05:30  INFO 7372 --- [session-service] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-19T16:01:46.119+05:30  INFO 7372 --- [session-service] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 2163 ms. Found 1 JPA repository interface.
+2026-12-19T16:01:51.477+05:30  INFO 7372 --- [session-service] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8083 (http)
+2026-12-19T16:01:51.552+05:30  INFO 7372 --- [session-service] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-19T16:01:51.553+05:30  INFO 7372 --- [session-service] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
+2026-12-19T16:01:53.577+05:30  INFO 7372 --- [session-service] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 15456 ms
+2026-12-19T16:01:55.401+05:30  INFO 7372 --- [session-service] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-19T16:01:56.198+05:30  INFO 7372 --- [session-service] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.4.13.Final
+2026-12-19T16:01:58.843+05:30  INFO 7372 --- [session-service] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-19T16:01:59.042+05:30  INFO 7372 --- [session-service] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-19T16:01:59.748+05:30  INFO 7372 --- [session-service] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@4392362c
+2026-12-19T16:01:59.751+05:30  INFO 7372 --- [session-service] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-19T16:02:00.404+05:30  INFO 7372 --- [session-service] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:mysql://localhost:3306/studynest_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC]
+	Database driver: MySQL Connector/J
+	Database dialect: MySQLDialect
+	Database version: 8.0.46
+	Default catalog/schema: studynest_db/undefined
+	Autocommit mode: undefined/unknown
+	Isolation level: REPEATABLE_READ [default REPEATABLE_READ]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-19T16:02:04.496+05:30  INFO 7372 --- [session-service] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-19T16:02:04.605+05:30  INFO 7372 --- [session-service] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-19T16:02:04.982+05:30  INFO 7372 --- [session-service] [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-19T16:02:05.928+05:30  WARN 7372 --- [session-service] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-12-19T16:02:07.695+05:30  INFO 7372 --- [session-service] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8083 (http) with context path '/session-service'
+2026-12-19T16:02:07.782+05:30  INFO 7372 --- [session-service] [           main] c.s.s.SessionServiceApplication          : Started SessionServiceApplication in 34.257 seconds (process running for 44.003)

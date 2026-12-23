@@ -1,4 +1,4 @@
-package main.java.com.studynest.feedback_service.data;
+package com.studynest.feedback_service.data;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;

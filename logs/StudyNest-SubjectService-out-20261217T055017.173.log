@@ -1,0 +1,42 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.2)
+
+2026-12-17T11:19:48.693+05:30  INFO 7824 --- [subject-service] [           main] c.s.s.SubjectServiceApplication          : Starting SubjectServiceApplication v0.0.1-SNAPSHOT using Java 17.0.20.1 with PID 7824 (D:\New class work\StudyNest\subject-service\target\subject-service-0.0.1-SNAPSHOT.jar started by DESKTOP-P0IOFCM$ in D:\New class work\StudyNest\subject-service)
+2026-12-17T11:19:48.720+05:30  INFO 7824 --- [subject-service] [           main] c.s.s.SubjectServiceApplication          : No active profile set, falling back to 1 default profile: "default"
+2026-12-17T11:19:54.356+05:30  INFO 7824 --- [subject-service] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-17T11:19:54.737+05:30  INFO 7824 --- [subject-service] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 266 ms. Found 1 JPA repository interface.
+2026-12-17T11:19:58.819+05:30  INFO 7824 --- [subject-service] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8082 (http)
+2026-12-17T11:19:58.987+05:30  INFO 7824 --- [subject-service] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-17T11:19:58.991+05:30  INFO 7824 --- [subject-service] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
+2026-12-17T11:19:59.331+05:30  INFO 7824 --- [subject-service] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 9807 ms
+2026-12-17T11:20:02.663+05:30  INFO 7824 --- [subject-service] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-17T11:20:03.412+05:30  INFO 7824 --- [subject-service] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.4.13.Final
+2026-12-17T11:20:07.024+05:30  INFO 7824 --- [subject-service] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-17T11:20:07.201+05:30  INFO 7824 --- [subject-service] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-17T11:20:08.166+05:30  INFO 7824 --- [subject-service] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@11015ca0
+2026-12-17T11:20:08.173+05:30  INFO 7824 --- [subject-service] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-17T11:20:08.587+05:30  INFO 7824 --- [subject-service] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:mysql://localhost:3306/studynest_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC]
+	Database driver: MySQL Connector/J
+	Database dialect: MySQLDialect
+	Database version: 8.0.46
+	Default catalog/schema: studynest_db/undefined
+	Autocommit mode: undefined/unknown
+	Isolation level: REPEATABLE_READ [default REPEATABLE_READ]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-17T11:20:11.721+05:30  INFO 7824 --- [subject-service] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-17T11:20:12.013+05:30  INFO 7824 --- [subject-service] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-17T11:20:12.687+05:30  INFO 7824 --- [subject-service] [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-17T11:20:14.777+05:30  WARN 7824 --- [subject-service] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-12-17T11:20:17.141+05:30  INFO 7824 --- [subject-service] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8082 (http) with context path '/subject-service'
+2026-12-17T11:20:17.173+05:30  INFO 7824 --- [subject-service] [           main] c.s.s.SubjectServiceApplication          : Started SubjectServiceApplication in 32.893 seconds (process running for 43.153)

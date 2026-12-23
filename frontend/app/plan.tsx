@@ -15,6 +15,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { serviceUrl } from '../lib/config';
+import { useFocusLock } from '../lib/focusLock';
 
 const GOOGLE_ANDROID_CLIENT_ID =
   '762243461338-23lkvpht2tb8c2df4fd15u3kbhoutq65.apps.googleusercontent.com';
@@ -79,12 +82,9 @@ export function useAuthRequest(
   return [{ authorizationEndpoint: provider.authorizationEndpoint }, response, promptAsync];
 }
 
-// Replace 'localhost' with your PC's Wi-Fi IPv4 when testing on a physical phone
-const HOST = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
-
-const PLANNER_BASE_URL = `http://${HOST}:8081/api`;
-const SUBJECT_BASE_URL = `http://${HOST}:8082/subject-service/api`;
-const SESSION_BASE_URL = `http://${HOST}:8083/session-service/api`;
+const PLANNER_BASE_URL = serviceUrl(8081, '/api');
+const SUBJECT_BASE_URL = serviceUrl(8082, '/subject-service/api');
+const SESSION_BASE_URL = serviceUrl(8083, '/session-service/api');
 
 const CURRENT_USER_ID = 1;
 
@@ -117,6 +117,7 @@ interface StudyNestTask {
   dueDate: string;
   dueTime: string | null;
   completed: boolean;
+  requiredMinutes?: number;
 }
 
 interface UnifiedEvent {
@@ -127,6 +128,7 @@ interface UnifiedEvent {
   timeLabel: string;
   source: 'studynest' | 'google';
   completed?: boolean;
+  task?: StudyNestTask;
 }
 
 function getTodayISO(): string {
@@ -148,7 +150,36 @@ function formatDateTime(iso: string | null): string {
   });
 }
 
+function confirmDeleteSubject(subjectName: string): Promise<boolean> {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    return Promise.resolve(
+      window.confirm(`Remove "${subjectName}" from your study plan?`)
+    );
+  }
+
+  return new Promise((resolve) => {
+    Alert.alert(
+      'Remove Subject',
+      `Remove "${subjectName}" from your study plan?`,
+      [
+        { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+        { text: 'Delete', style: 'destructive', onPress: () => resolve(true) },
+      ]
+    );
+  });
+}
+
 export default function PlanScreen() {
+  const router = useRouter();
+  const {
+    activeLock,
+    remainingSeconds,
+    overridesRemaining,
+    weeklyOverrideLimit,
+    backgroundViolations,
+    startFocusLock,
+  } = useFocusLock();
+
   const [activeTab, setActiveTab] = useState<PlanTab>('Subjects');
 
   // Live Backend Data State (Zero hardcoded dummy data)
@@ -161,6 +192,8 @@ export default function PlanScreen() {
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
+  const [deleting, setDeleting] = useState<boolean>(false);
+  const [lockingTaskId, setLockingTaskId] = useState<number | null>(null);
 
   // Add Subject Modal State
   const [modalVisible, setModalVisible] = useState(false);
@@ -307,6 +340,53 @@ export default function PlanScreen() {
     return () => clearInterval(interval);
   }, [syncAll]);
 
+  // Refresh sessions & tasks immediately when returning from /timer or /focus-session
+  useFocusEffect(
+    useCallback(() => {
+      fetchSessions();
+      fetchStudyNestTasks();
+    }, [fetchSessions, fetchStudyNestTasks])
+  );
+
+  // Map subjectId -> subjectName for Sessions & Goals
+  const subjectNameMap = subjects.reduce<Record<number, string>>((acc, s) => {
+    acc[s.subjectId] = s.subjectName;
+    return acc;
+  }, {});
+
+  // Next mandatory directive (incomplete task with earliest dueDate)
+  const nextDirectiveTask: StudyNestTask | null = (() => {
+    const pending = studyTasks.filter((t) => !t.completed);
+    if (pending.length === 0) return null;
+    return [...pending].sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
+  })();
+
+  const handleStartFocusLock = useCallback(
+    async (task: StudyNestTask) => {
+      if (lockingTaskId !== null) return;
+      setLockingTaskId(task.id);
+      try {
+        const matchedSubject = task.subject
+          ? subjects.find(
+              (s) => s.subjectName.trim().toLowerCase() === task.subject!.trim().toLowerCase()
+            )
+          : undefined;
+
+        await startFocusLock({
+          userId: CURRENT_USER_ID,
+          taskId: task.id,
+          taskTitle: task.title,
+          subjectId: matchedSubject?.subjectId ?? null,
+          subjectName: task.subject ?? matchedSubject?.subjectName ?? null,
+          requiredMinutes: task.requiredMinutes ?? 25,
+        });
+      } finally {
+        setLockingTaskId(null);
+      }
+    },
+    [lockingTaskId, startFocusLock, subjects]
+  );
+
   // Save new subject directly to MySQL via subject-service POST /subjects
   const handleAddSubject = async () => {
     if (!newSubjectName.trim() || saving) return;
@@ -331,7 +411,7 @@ export default function PlanScreen() {
       } else {
         Alert.alert('Save failed', `subject-service returned status ${res.status}`);
       }
-    } catch (err) {
+    } catch {
       Alert.alert(
         'Connection error',
         'Could not reach subject-service on port 8082. Make sure it is running.'
@@ -341,11 +421,35 @@ export default function PlanScreen() {
     }
   };
 
-  // Map subjectId -> subjectName for Sessions & Goals
-  const subjectNameMap = subjects.reduce<Record<number, string>>((acc, s) => {
-    acc[s.subjectId] = s.subjectName;
-    return acc;
-  }, {});
+  // Delete subject from MySQL via subject-service DELETE /subjects/{subjectId}
+  const handleDeleteSubject = async (subject: BackendSubject) => {
+    if (deleting) return;
+
+    const confirmed = await confirmDeleteSubject(subject.subjectName);
+    if (!confirmed) return;
+
+    setDeleting(true);
+    try {
+      const res = await fetch(`${SUBJECT_BASE_URL}/subjects/${subject.subjectId}`, {
+        method: 'DELETE',
+      });
+
+      if (!res.ok) {
+        Alert.alert('Delete failed', `subject-service returned status ${res.status}`);
+        return;
+      }
+
+      setSubjects((prev) => prev.filter((s) => s.subjectId !== subject.subjectId));
+      setSelectedSubject(null);
+    } catch {
+      Alert.alert(
+        'Connection error',
+        'Could not reach subject-service on port 8082. Make sure it is running.'
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   // Calculate real logged minutes & task completion per subject
   const getSubjectStats = (subj: BackendSubject) => {
@@ -395,6 +499,7 @@ export default function PlanScreen() {
       timeLabel: t.dueTime ? t.dueTime.slice(0, 5) : 'Anytime',
       source: 'studynest' as const,
       completed: t.completed,
+      task: t,
     })),
     ...googleEvents,
   ];
@@ -418,6 +523,13 @@ export default function PlanScreen() {
   ];
   const selectedDayEvents = eventsByDate[selectedDate] || [];
 
+  const formatClock = (totalSeconds: number) => {
+    const safe = Math.max(0, Math.floor(totalSeconds));
+    const mins = Math.floor(safe / 60);
+    const secs = safe % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  };
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScrollView
@@ -438,7 +550,8 @@ export default function PlanScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>Your study plan</Text>
             <Text style={styles.subtitle}>
-              A little structure, a lot of possibility.
+              Coach-enforced pacing · {overridesRemaining}/{weeklyOverrideLimit} overrides left ·{' '}
+              {backgroundViolations} exits
             </Text>
           </View>
 
@@ -449,6 +562,50 @@ export default function PlanScreen() {
             <Feather name="plus" size={20} color="#344736" />
           </TouchableOpacity>
         </View>
+
+        {/* Active Lock Banner or Next Directive Gate */}
+        {activeLock?.status === 'LOCKED' ? (
+          <View style={styles.directiveCardLocked}>
+            <View style={styles.directiveTop}>
+              <Text style={styles.directiveBadge}>LOCK ACTIVE</Text>
+              <Text style={styles.directiveTimer}>{formatClock(remainingSeconds)}</Text>
+            </View>
+            <Text style={styles.directiveTitle}>{activeLock.taskTitle}</Text>
+            <TouchableOpacity
+              style={styles.directiveBtn}
+              onPress={() => router.replace('/focus-session' as never)}
+            >
+              <Feather name="lock" size={15} color="#FFFFFF" />
+              <Text style={styles.directiveBtnText}>Return to Focus Lock</Text>
+            </TouchableOpacity>
+          </View>
+        ) : nextDirectiveTask ? (
+          <View style={styles.directiveCard}>
+            <View style={styles.directiveTop}>
+              <Text style={styles.directiveBadge}>
+                {nextDirectiveTask.dueDate < getTodayISO() ? 'OVERDUE DIRECTIVE' : 'NEXT DIRECTIVE'}
+              </Text>
+              <Text style={styles.directiveMeta}>Due {nextDirectiveTask.dueDate}</Text>
+            </View>
+            <Text style={styles.directiveTitle}>{nextDirectiveTask.title}</Text>
+            <Text style={styles.directiveSub}>
+              {nextDirectiveTask.subject || 'General'} · {nextDirectiveTask.requiredMinutes ?? 25} min gate
+            </Text>
+            <TouchableOpacity
+              style={[
+                styles.directiveBtn,
+                lockingTaskId === nextDirectiveTask.id && styles.btnDisabled,
+              ]}
+              disabled={lockingTaskId === nextDirectiveTask.id}
+              onPress={() => handleStartFocusLock(nextDirectiveTask)}
+            >
+              <Feather name="shield" size={15} color="#FFFFFF" />
+              <Text style={styles.directiveBtnText}>
+                {lockingTaskId === nextDirectiveTask.id ? 'Locking…' : 'Start Enforced Lock'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
 
         {/* Segmented Control */}
         <View style={styles.segmentContainer}>
@@ -548,10 +705,32 @@ export default function PlanScreen() {
           <>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Study sessions</Text>
-              <Text style={styles.sectionMeta}>
-                {sessions.length} recorded
-              </Text>
+              <View style={styles.sectionRightRow}>
+                <Text style={styles.sectionMeta}>{sessions.length} recorded</Text>
+                <TouchableOpacity onPress={() => router.push('/timer' as never)}>
+                  <Text style={styles.viewSessionsLink}>Open timer</Text>
+                </TouchableOpacity>
+              </View>
             </View>
+
+            <TouchableOpacity
+              style={styles.subjectCard}
+              activeOpacity={0.75}
+              onPress={() => router.push('/timer' as never)}
+            >
+              <View style={styles.subjectTopRow}>
+                <View style={styles.subjectIconBox}>
+                  <Feather name="clock" size={19} color="#526B50" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.subjectName}>Track your study time</Text>
+                  <Text style={styles.subjectSub}>
+                    Start a session to record your progress
+                  </Text>
+                </View>
+                <Feather name="chevron-right" size={18} color="#888E85" />
+              </View>
+            </TouchableOpacity>
 
             {loading ? (
               <ActivityIndicator color="#587863" style={{ marginVertical: 24 }} />
@@ -822,6 +1001,15 @@ export default function PlanScreen() {
                         {ev.subtitle} · {ev.timeLabel}
                       </Text>
                     </View>
+                    {ev.source === 'studynest' && ev.task && !ev.task.completed ? (
+                      <TouchableOpacity
+                        style={styles.lockRowBtn}
+                        onPress={() => handleStartFocusLock(ev.task!)}
+                      >
+                        <Feather name="lock" size={14} color="#344736" />
+                        <Text style={styles.lockRowBtnText}>Lock</Text>
+                      </TouchableOpacity>
+                    ) : null}
                   </View>
                 ))
               )}
@@ -835,7 +1023,9 @@ export default function PlanScreen() {
         visible={!!selectedSubject}
         transparent
         animationType="fade"
-        onRequestClose={() => setSelectedSubject(null)}
+        onRequestClose={() => {
+          if (!deleting) setSelectedSubject(null);
+        }}
       >
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
@@ -916,7 +1106,19 @@ export default function PlanScreen() {
 
             <View style={styles.modalActions}>
               <TouchableOpacity
+                style={[styles.deleteBtn, deleting && styles.btnDisabled]}
+                disabled={deleting}
+                onPress={() => selectedSubject && handleDeleteSubject(selectedSubject)}
+              >
+                <Feather name="trash-2" size={15} color="#B91C1C" />
+                <Text style={styles.deleteBtnText}>
+                  {deleting ? 'Deleting...' : 'Delete Subject'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
                 style={styles.saveBtn}
+                disabled={deleting}
                 onPress={() => setSelectedSubject(null)}
               >
                 <Text style={styles.saveBtnText}>Close</Text>
@@ -984,10 +1186,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 14,
   },
   title: { fontSize: 28, fontWeight: '700', color: '#344736' },
-  subtitle: { fontSize: 13.5, color: '#767D73', marginTop: 3 },
+  subtitle: { fontSize: 12.5, color: '#767D73', marginTop: 3 },
   addBtn: {
     width: 44,
     height: 44,
@@ -996,6 +1198,59 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  directiveCard: {
+    backgroundColor: '#344736',
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 16,
+    gap: 6,
+  },
+  directiveCardLocked: {
+    backgroundColor: '#273829',
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 16,
+    gap: 8,
+  },
+  directiveTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  directiveBadge: {
+    backgroundColor: '#587863',
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  directiveMeta: { color: '#DCE3D7', fontSize: 12 },
+  directiveTimer: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
+  directiveTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '700' },
+  directiveSub: { color: '#DCE3D7', fontSize: 12.5 },
+  directiveBtn: {
+    marginTop: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#587863',
+    borderRadius: 12,
+    paddingVertical: 11,
+  },
+  directiveBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13.5 },
+  lockRowBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#E8EDE3',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+  },
+  lockRowBtnText: { color: '#344736', fontSize: 12, fontWeight: '700' },
   segmentContainer: {
     flexDirection: 'row',
     backgroundColor: '#E5EAE0',
@@ -1026,6 +1281,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 12,
+  },
+  sectionRightRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  viewSessionsLink: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#587863',
   },
   sectionTitle: { fontSize: 18, fontWeight: '700', color: '#344736' },
   sectionMeta: { fontSize: 12.5, color: '#888E85' },
@@ -1260,8 +1525,27 @@ const styles = StyleSheet.create({
   modalActions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
+    alignItems: 'center',
     gap: 10,
     marginTop: 8,
+  },
+  deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FEE2E2',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    marginRight: 'auto',
+  },
+  deleteBtnText: {
+    color: '#B91C1C',
+    fontWeight: '700',
+    fontSize: 13.5,
+  },
+  btnDisabled: {
+    opacity: 0.6,
   },
   cancelBtn: { paddingHorizontal: 16, paddingVertical: 10 },
   cancelBtnText: { color: '#767D73', fontWeight: '600' },

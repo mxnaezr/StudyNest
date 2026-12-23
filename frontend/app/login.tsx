@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from "react";
 import {
   View,
@@ -97,7 +97,7 @@ export default function LoginScreen() {
             </View>
 
             <Text style={styles.tagline}>
-              Welcome back to your study space ♡
+              Welcome back to your study space 📚
             </Text>
           </View>
 
@@ -218,7 +218,7 @@ export default function LoginScreen() {
 
           {/* Footer */}
           <Text style={styles.footer}>
-            Made for your little study moments ♡
+            Made for your little study moments
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -366,3 +366,5 @@ const styles = StyleSheet.create({
     marginTop: 25,
   },
 });
+
+

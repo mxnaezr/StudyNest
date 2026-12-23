@@ -1,4 +1,4 @@
-﻿package com.studynest.subject_service;
+package com.studynest.subject_service;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
