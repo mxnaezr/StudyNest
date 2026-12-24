@@ -1,0 +1,54 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.2)
+
+2026-12-23T06:18:38.675+05:30  INFO 7468 --- [session-service] [           main] c.s.s.SessionServiceApplication          : Starting SessionServiceApplication v0.0.1-SNAPSHOT using Java 17.0.20.1 with PID 7468 (D:\New class work\StudyNest\session-service\target\session-service-0.0.1-SNAPSHOT.jar started by DESKTOP-P0IOFCM$ in D:\New class work\StudyNest\session-service)
+2026-12-23T06:18:38.683+05:30  INFO 7468 --- [session-service] [           main] c.s.s.SessionServiceApplication          : No active profile set, falling back to 1 default profile: "default"
+2026-12-23T06:18:41.710+05:30  INFO 7468 --- [session-service] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-23T06:18:41.959+05:30  INFO 7468 --- [session-service] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 192 ms. Found 1 JPA repository interface.
+2026-12-23T06:18:46.568+05:30  INFO 7468 --- [session-service] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8083 (http)
+2026-12-23T06:18:46.656+05:30  INFO 7468 --- [session-service] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-23T06:18:46.657+05:30  INFO 7468 --- [session-service] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
+2026-12-23T06:18:46.900+05:30  INFO 7468 --- [session-service] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 7974 ms
+2026-12-23T06:18:48.119+05:30  INFO 7468 --- [session-service] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-23T06:18:48.637+05:30  INFO 7468 --- [session-service] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.4.13.Final
+2026-12-23T06:18:50.210+05:30  INFO 7468 --- [session-service] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-23T06:18:50.566+05:30  INFO 7468 --- [session-service] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-23T06:18:51.168+05:30  INFO 7468 --- [session-service] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@2328ec73
+2026-12-23T06:18:51.174+05:30  INFO 7468 --- [session-service] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-23T06:18:51.489+05:30  INFO 7468 --- [session-service] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:mysql://localhost:3306/studynest_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC]
+	Database driver: MySQL Connector/J
+	Database dialect: MySQLDialect
+	Database version: 8.0.46
+	Default catalog/schema: studynest_db/undefined
+	Autocommit mode: undefined/unknown
+	Isolation level: REPEATABLE_READ [default REPEATABLE_READ]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-23T06:18:54.085+05:30  INFO 7468 --- [session-service] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-23T06:18:54.207+05:30  INFO 7468 --- [session-service] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-23T06:18:54.461+05:30  INFO 7468 --- [session-service] [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-23T06:18:55.336+05:30  WARN 7468 --- [session-service] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-12-23T06:18:57.315+05:30  INFO 7468 --- [session-service] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8083 (http) with context path '/session-service'
+2026-12-23T06:18:57.673+05:30  INFO 7468 --- [session-service] [           main] c.s.s.SessionServiceApplication          : Started SessionServiceApplication in 20.485 seconds (process running for 25.132)
+2026-12-23T06:53:53.923+05:30  INFO 7468 --- [session-service] [nio-8083-exec-6] o.a.c.c.C.[.[.[/session-service]         : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-23T06:53:53.930+05:30  INFO 7468 --- [session-service] [nio-8083-exec-6] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-23T06:53:53.962+05:30  INFO 7468 --- [session-service] [nio-8083-exec-6] o.s.web.servlet.DispatcherServlet        : Completed initialization in 32 ms
+2026-12-23T07:34:07.811+05:30  WARN 7468 --- [session-service] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=14m15s453ms547탎200ns).
+2026-12-23T09:27:10.466+05:30  WARN 7468 --- [session-service] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=8m30s922ms698탎).
+2026-12-23T10:23:09.490+05:30  WARN 7468 --- [session-service] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=6m58s243ms688탎300ns).
+2026-12-23T11:43:09.007+05:30  WARN 7468 --- [session-service] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=1h19m59s517ms708탎500ns).
+2026-12-23T13:16:06.972+05:30  WARN 7468 --- [session-service] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=11m26s690ms966탎300ns).
+2026-12-23T14:10:09.201+05:30  WARN 7468 --- [session-service] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=3m1s307ms308탎900ns).
+2026-12-23T15:27:19.313+05:30  WARN 7468 --- [session-service] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=48m39s624ms613탎900ns).
+2026-12-23T17:15:54.056+05:30  WARN 7468 --- [session-service] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=11m1s841ms455탎600ns).
+2026-12-23T17:17:17.537+05:30  WARN 7468 --- [session-service] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=1m23s483ms850탎900ns).
