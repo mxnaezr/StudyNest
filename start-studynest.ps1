@@ -1,5 +1,7 @@
 ﻿param([switch]$Online)
 
+Get-Process java -ErrorAction SilentlyContinue | Stop-Process -Force
+
 $root = $PSScriptRoot
 $offlineFlag = if ($Online) { @() } else { @("-o") }
 
@@ -10,7 +12,7 @@ $services = @(
   @{ Name = "session-service";  Dir = "session-service" }
   @{ Name = "task-service";     Dir = "task-service" }
   @{ Name = "feedback-service"; Dir = "feedback-service" }
-  @{ Name = "ai-service";       Dir = "ai-service"; PackageFirst = $true }
+  @{ Name = "ai-service";       Dir = "ai-service" }
 )
 
 foreach ($svc in $services) {
@@ -28,5 +30,5 @@ foreach ($svc in $services) {
 
 $fe = Join-Path $root "frontend"
 if (Test-Path (Join-Path $fe "package.json")) {
-  Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd `"$fe`"; npx expo start --clear"
+  Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd `"$fe`"; npx expo start --web --port 8088 --clear"
 }

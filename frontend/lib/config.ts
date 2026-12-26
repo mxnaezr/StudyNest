@@ -1,7 +1,7 @@
 ﻿import { Platform } from 'react-native';
 
 // Update this once when your laptop's Wi-Fi / hotspot IP changes
-export const LAN_HOST = '192.168.137.1';
+export const LAN_HOST = '192.168.1.2';
 
 export function serviceUrl(port: number, path = ''): string {
   const host = Platform.OS === 'web' ? 'localhost' : LAN_HOST;
