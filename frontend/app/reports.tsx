@@ -127,8 +127,8 @@ export default function StudyReportsScreen() {
       const [subjectsRes, sessionsRes, goalsRes, tasksRes] =
         await Promise.allSettled([
           fetch(`${SUBJECTS_API_URL}?userId=${CURRENT_USER_ID}`),
-          fetch(`${SESSIONS_API_URL}/user/${CURRENT_USER_ID}`),
-          fetch(`${GOALS_API_URL}/user/${CURRENT_USER_ID}`),
+          fetch(SESSIONS_API_URL),
+          fetch(`${GOALS_API_URL}/user/${CURRENT_USER_ID}`).catch(() => ({ ok: false, status: 404, json: async () => [] })),
           fetch(`${TASKS_API_URL}/user/${CURRENT_USER_ID}`),
         ]);
 
@@ -144,7 +144,7 @@ export default function StudyReportsScreen() {
       } else if (loadedSubjects.length > 0) {
         const perSubjectResults = await Promise.allSettled(
           loadedSubjects.map((s) =>
-            fetch(`${SESSIONS_API_URL}/subject/${s.subjectId}`).then((r) =>
+            fetch(SESSIONS_API_URL).then((r) =>
               r.ok ? r.json() : []
             )
           )
@@ -299,7 +299,7 @@ export default function StudyReportsScreen() {
 
       doc.setFontSize(11);
       doc.text(
-        `${weekSessions.length} sessions completed   •   ${completedTasksCount} tasks finished`,
+        `${weekSessions.length} sessions completed   â€¢   ${completedTasksCount} tasks finished`,
         margin + 18,
         y + 78
       );
