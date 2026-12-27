@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { triggerStudyNotification } from '../lib/notificationsStore';
 
 interface TimerPreset {
   id: string;
@@ -51,6 +52,12 @@ export default function LightTimerScreen() {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
           setRunning(false);
+          const label = presets.find((p) => p.id === selectedId)?.label ?? 'Study session';
+          triggerStudyNotification(
+            'Timer Finished!',
+            `Great focus! Your ${label} countdown has reached 00:00.`,
+            'timer'
+          );
           return 0;
         }
         return prev - 1;

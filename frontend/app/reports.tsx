@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { jsPDF } from 'jspdf';
 import { serviceUrl } from '../lib/config';
 
 const SESSIONS_API_URL = serviceUrl(8083, '/api/sessions');
@@ -248,45 +249,144 @@ export default function StudyReportsScreen() {
       ? 'Weekly goal achieved!'
       : 'A week well spent';
 
-  const handleExportReport = async () => {
-    const lines = [
-      `StudyNest Weekly Report (${weekRangeText})`,
-      `Total Study Time: ${formatDuration(totalStudyMinutes)} / ${formatGoalHours(weeklyGoalMinutes)} goal`,
-      `Sessions Completed: ${weekSessions.length}`,
-      `Tasks Finished: ${completedTasksCount}`,
-      '',
-      'Subject Breakdown:',
-      ...(subjectBreakdown.length > 0
-        ? subjectBreakdown.map(
-            (row) =>
-              `- ${row.subjectName}: ${formatDuration(row.totalMinutes)} (${row.sessionCount} sessions)`
-          )
-        : ['- No sessions recorded this week']),
-    ];
-
-    const reportText = lines.join('\n');
-
+   const handleExportReport = async () => {
     try {
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        const blob = new Blob([reportText], {
-          type: 'text/plain;charset=utf-8',
-        });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `StudyNest-Report-${weekRangeText.replace(/[^a-zA-Z0-9]/g, '-')}.txt`;
-        link.click();
-        URL.revokeObjectURL(url);
+      const progressPercent = Math.round(progressRatio * 100);
+      const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const margin = 48;
+      let y = 56;
+
+      // Header
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(78, 103, 80);
+      doc.text('STUDYNEST WEEKLY REPORT', margin, y);
+
+      y += 26;
+      doc.setFontSize(22);
+      doc.setTextColor(52, 71, 54);
+      doc.text(weekRangeText, margin, y);
+
+      y += 18;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(12);
+      doc.setTextColor(118, 125, 115);
+      doc.text(weekSubtitleText, margin, y);
+
+      // Summary Box
+      y += 24;
+      doc.setFillColor(245, 245, 236);
+      doc.roundedRect(margin, y, pageWidth - margin * 2, 92, 12, 12, 'F');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.setTextColor(70, 84, 70);
+      doc.text(summaryHeadline, margin + 18, y + 26);
+
+      doc.setFontSize(24);
+      doc.setTextColor(52, 71, 54);
+      doc.text(formatDuration(totalStudyMinutes), margin + 18, y + 56);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(12);
+      doc.setTextColor(118, 125, 115);
+      doc.text(
+        `of your ${formatGoalHours(weeklyGoalMinutes)} goal (${progressPercent}%)`,
+        margin + 130,
+        y + 56
+      );
+
+      doc.setFontSize(11);
+      doc.text(
+        `${weekSessions.length} sessions completed   •   ${completedTasksCount} tasks finished`,
+        margin + 18,
+        y + 78
+      );
+
+      // Subject Breakdown Table
+      y += 126;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(15);
+      doc.setTextColor(52, 71, 54);
+      doc.text('Subject breakdown', margin, y);
+
+      y += 22;
+      doc.setFontSize(11);
+      doc.setTextColor(142, 148, 140);
+      doc.text('Subject', margin, y);
+      doc.text('Study time', pageWidth - margin - 80, y, { align: 'right' });
+      doc.text('Sessions', pageWidth - margin, y, { align: 'right' });
+
+      y += 8;
+      doc.setDrawColor(239, 236, 228);
+      doc.line(margin, y, pageWidth - margin, y);
+
+      y += 20;
+      if (subjectBreakdown.length === 0) {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(12);
+        doc.setTextColor(136, 142, 133);
+        doc.text('No study sessions recorded for this week yet.', margin, y);
+        y += 24;
       } else {
-        await Share.share({
-          title: `StudyNest Report - ${weekRangeText}`,
-          message: reportText,
+        subjectBreakdown.forEach((row) => {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(12);
+          doc.setTextColor(52, 71, 54);
+          doc.text(row.subjectName, margin, y);
+
+          doc.text(formatDuration(row.totalMinutes), pageWidth - margin - 80, y, {
+            align: 'right',
+          });
+
+          doc.setFont('helvetica', 'normal');
+          doc.setTextColor(118, 125, 115);
+          doc.text(String(row.sessionCount), pageWidth - margin, y, {
+            align: 'right',
+          });
+
+          y += 10;
+          doc.line(margin, y, pageWidth - margin, y);
+          y += 20;
         });
       }
-    } catch {
-      Alert.alert('Export Failed', 'Could not export the weekly report.');
+
+      // Most Focused Subject Box
+      y += 10;
+      doc.setFillColor(234, 236, 228);
+      doc.roundedRect(margin, y, pageWidth - margin * 2, 56, 10, 10, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(52, 71, 54);
+      doc.text(
+        topSubject
+          ? `Your most focused subject: ${topSubject.subjectName}`
+          : 'Ready for a fresh week',
+        margin + 16,
+        y + 23
+      );
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(11);
+      doc.setTextColor(99, 107, 96);
+      doc.text(
+        topSubject
+          ? `You studied across ${subjectBreakdown.length} ${
+              subjectBreakdown.length === 1 ? 'subject' : 'subjects'
+            } this week.`
+          : 'Start a study session to see your subject breakdown next week.',
+        margin + 16,
+        y + 41
+      );
+
+      const safeFilename = `StudyNest-Report-${weekRangeText.replace(/[^a-zA-Z0-9]/g, '-')}.pdf`;
+      doc.save(safeFilename);
+    } catch (err) {
+      console.error('PDF export error:', err);
+      Alert.alert('Export Failed', 'Could not download the PDF report.');
     }
   };
+  
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScrollView

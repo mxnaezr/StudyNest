@@ -18,6 +18,7 @@ import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { serviceUrl } from '../lib/config';
 import { COSMETICS, useCompanion } from '../lib/companion';
+import { triggerStudyNotification } from '../lib/notificationsStore';
 
 const GOOGLE_ANDROID_CLIENT_ID =
   '762243461338-23lkvpht2tb8c2df4fd15u3kbhoutq65.apps.googleusercontent.com';
@@ -478,6 +479,43 @@ export default function PlanScreen() {
   const selectedSubjectStats = selectedSubject
     ? getSubjectStats(selectedSubject)
     : null;
+
+    useEffect(() => {
+    if (loading || subjects.length === 0) return;
+
+    subjects.forEach((subj) => {
+      const subjectTasks = studyTasks.filter(
+        (t) =>
+          t.subject &&
+          t.subject.trim().toLowerCase() === subj.subjectName.trim().toLowerCase()
+      );
+      if (subjectTasks.length > 0 && subjectTasks.every((t) => t.completed)) {
+        triggerStudyNotification(
+          `Subject Completed: ${subj.subjectName}`,
+          `All ${subjectTasks.length} tasks in "${subj.subjectName}" are finished!`,
+          'subject',
+          `subj-done-${subj.subjectId}-${subjectTasks.length}`
+        );
+        triggerStudyNotification(
+          `Goal Reached: ${subj.subjectName}`,
+          `You reached 100% of your task goal for ${subj.subjectName}. Keep it up!`,
+          'goal',
+          `goal-done-${subj.subjectId}-${subjectTasks.length}`
+        );
+      }
+    });
+
+    const pendingTasks = studyTasks.filter((t) => !t.completed);
+    if (pendingTasks.length > 0) {
+      const nextTask = pendingTasks[0];
+      triggerStudyNotification(
+        'Keep Going · Task Reminder',
+        `You have ${pendingTasks.length} task${pendingTasks.length === 1 ? '' : 's'} left. Next up: "${nextTask.title}".`,
+        'reminder',
+        `daily-reminder-${getTodayISO()}`
+      );
+    }
+  }, [loading, subjects, studyTasks]);
 
   const allEvents: UnifiedEvent[] = [
     ...studyTasks.map((t) => ({
