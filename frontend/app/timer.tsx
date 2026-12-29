@@ -44,7 +44,8 @@ export default function LightTimerScreen() {
 
   const [addModalOpen, setAddModalOpen] = useState<boolean>(false);
   const [newLabel, setNewLabel] = useState<string>('');
-  const [newMinutes, setNewMinutes] = useState<string>('20');
+  const [newMinutes, setNewMinutes] = useState<number>(20);
+  const [newHours, setNewHours] = useState<number>(0);
 
   useEffect(() => {
     if (!running) return;
@@ -80,7 +81,7 @@ export default function LightTimerScreen() {
   };
 
   const handleAddPreset = () => {
-    const mins = Math.max(1, Math.min(240, Number.parseInt(newMinutes, 10) || 15));
+    const mins = Math.max(1, Math.min(240, newHours * 60 +newMinutes));
     const label = newLabel.trim() || `${mins}m study`;
     const created: TimerPreset = {
       id: `custom-${Date.now()}`,
@@ -92,7 +93,8 @@ export default function LightTimerScreen() {
     setSecondsLeft(mins * 60);
     setRunning(false);
     setNewLabel('');
-    setNewMinutes('20');
+    setNewHours(0);
+    setNewMinutes(20);
     setAddModalOpen(false);
   };
 
@@ -179,14 +181,73 @@ export default function LightTimerScreen() {
               value={newLabel}
               onChangeText={setNewLabel}
             />
-            <TextInput
-              style={styles.input}
-              placeholder="Minutes (e.g. 20)"
-              placeholderTextColor="#8A9188"
-              keyboardType="number-pad"
-              value={newMinutes}
-              onChangeText={setNewMinutes}
-            />
+                        <View style={styles.clockPickerBox}>
+              <View style={styles.clockUnit}>
+                <TouchableOpacity
+                  style={styles.stepBtn}
+                  onPress={() => setNewHours((h) => (h >= 4 ? 0 : h + 1))}
+                >
+                  <Text style={styles.stepArrow}>▲</Text>
+                </TouchableOpacity>
+                <Text style={styles.clockDigit}>
+                  {String(newHours).padStart(2, '0')}
+                </Text>
+                <Text style={styles.clockUnitLabel}>HRS</Text>
+                <TouchableOpacity
+                  style={styles.stepBtn}
+                  onPress={() => setNewHours((h) => (h <= 0 ? 4 : h - 1))}
+                >
+                  <Text style={styles.stepArrow}>▼</Text>
+                </TouchableOpacity>
+              </View>
+
+              <Text style={styles.clockColon}>:</Text>
+
+              <View style={styles.clockUnit}>
+                <TouchableOpacity
+                  style={styles.stepBtn}
+                  onPress={() => setNewMinutes((m) => (m >= 55 ? 0 : m + 5))}
+                >
+                  <Text style={styles.stepArrow}>▲</Text>
+                </TouchableOpacity>
+                <Text style={styles.clockDigit}>
+                  {String(newMinutes).padStart(2, '0')}
+                </Text>
+                <Text style={styles.clockUnitLabel}>MIN</Text>
+                <TouchableOpacity
+                  style={styles.stepBtn}
+                  onPress={() => setNewMinutes((m) => (m <= 0 ? 55 : m - 5))}
+                >
+                  <Text style={styles.stepArrow}>▼</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <View style={styles.quickMinsRow}>
+              {[1, 5, 10, 15, 30, 45].map((m) => {
+                const active = newHours === 0 && newMinutes === m;
+                return (
+                  <TouchableOpacity
+                    key={m}
+                    style={[styles.quickMinPill, active && styles.quickMinPillActive]}
+                    onPress={() => {
+                      setNewHours(0);
+                      setNewMinutes(m);
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.quickMinText,
+                        active && styles.quickMinTextActive,
+                      ]}
+                    >
+                      {m}m
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
             <View style={styles.modalActions}>
               <TouchableOpacity onPress={() => setAddModalOpen(false)} style={styles.cancelBtn}>
                 <Text style={styles.cancelText}>Cancel</Text>
@@ -299,4 +360,76 @@ const styles = StyleSheet.create({
   cancelText: { color: '#6E766C', fontWeight: '600' },
   saveBtn: { backgroundColor: '#526B50', borderRadius: 10, paddingHorizontal: 18, paddingVertical: 10 },
   saveText: { color: '#FFFFFF', fontWeight: '700' },
+    clockPickerBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F3EFE6',
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderWidth: 1,
+    borderColor: '#D6DBD0',
+    gap: 14,
+  },
+  clockUnit: {
+    alignItems: 'center',
+    minWidth: 68,
+  },
+  stepBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+  },
+  stepArrow: {
+    fontSize: 13,
+    color: '#526B50',
+    fontWeight: '700',
+  },
+  clockDigit: {
+    fontSize: 34,
+    fontWeight: '700',
+    color: '#273829',
+    fontVariant: ['tabular-nums'],
+    letterSpacing: 1,
+  },
+  clockUnitLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#6E766C',
+    letterSpacing: 0.6,
+    marginTop: 2,
+  },
+  clockColon: {
+    fontSize: 32,
+    fontWeight: '700',
+    color: '#526B50',
+    marginBottom: 14,
+  },
+  quickMinsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  quickMinPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: '#F3EFE6',
+    borderWidth: 1,
+    borderColor: '#D6DBD0',
+  },
+  quickMinPillActive: {
+    backgroundColor: '#526B50',
+    borderColor: '#526B50',
+  },
+  quickMinText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#344B36',
+  },
+  quickMinTextActive: {
+    color: '#FFFFFF',
+  },
+
 });

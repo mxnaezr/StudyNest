@@ -17,8 +17,8 @@ import { useRouter } from 'expo-router';
 import { jsPDF } from 'jspdf';
 import { serviceUrl } from '../lib/config';
 
-const SESSIONS_API_URL = serviceUrl(8083, '/api/sessions');
-const GOALS_API_URL = serviceUrl(8083, '/api/goals');
+const SESSIONS_API_URL = serviceUrl(8083, '/session-service/api/sessions');
+const GOALS_API_URL = serviceUrl(8083, '/session-service/api/goals');
 const SUBJECTS_API_URL = serviceUrl(8082, '/subject-service/api/subjects');
 const TASKS_API_URL = serviceUrl(8081, '/api/tasks');
 
@@ -127,8 +127,8 @@ export default function StudyReportsScreen() {
       const [subjectsRes, sessionsRes, goalsRes, tasksRes] =
         await Promise.allSettled([
           fetch(`${SUBJECTS_API_URL}?userId=${CURRENT_USER_ID}`),
-          fetch(SESSIONS_API_URL),
-          fetch(`${GOALS_API_URL}/user/${CURRENT_USER_ID}`).catch(() => ({ ok: false, status: 404, json: async () => [] })),
+          fetch(`${SESSIONS_API_URL}/user/${CURRENT_USER_ID}`),
+          fetch(`${GOALS_API_URL}/user/${CURRENT_USER_ID}`),
           fetch(`${TASKS_API_URL}/user/${CURRENT_USER_ID}`),
         ]);
 
