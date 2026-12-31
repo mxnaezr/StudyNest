@@ -23,6 +23,10 @@ public class StudySessionService {
         return sessionRep.findHistoryByUserId(userId);
     }
 
+    public List<StudySession> getSessionsBySubject(int subjectId) {
+        return sessionRep.findBySubjectIdOrderByStartTimeDesc(subjectId);
+    }
+
     public StudySession getSessionById(int id) {
         return sessionRep.findById(id).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Session " + id + " not found"));
@@ -65,18 +69,21 @@ public class StudySessionService {
         return new SummaryResponse(total, count, bySubject, byDay);
     }
 
-    // Checks the input and calculates the duration from the start and end times
     private void prepare(StudySession session) {
         if (session.getSubjectId() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A valid subjectId is required");
         }
+
         if (session.getStartTime() == null || session.getEndTime() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Start time and end time are required");
         }
+
         long minutes = Duration.between(session.getStartTime(), session.getEndTime()).toMinutes();
+
         if (minutes <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "End time must be after start time");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "End time must be after end time");
         }
+
         session.setDurationMinutes((int) minutes);
     }
 

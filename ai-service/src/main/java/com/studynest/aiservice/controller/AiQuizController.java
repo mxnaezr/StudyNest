@@ -73,4 +73,11 @@ public class AiQuizController {
     ) {
         return ResponseEntity.ok(attemptRepository.findByUserIdAndSubjectIdOrderByCreatedAtDesc(userId, subjectId));
     }
+
+    @GetMapping("/quizzes/attempts/user/{userId}")
+    public ResponseEntity<List<QuizAttempt>> getAttemptsByUser(
+            @PathVariable Long userId
+    ) {
+        return ResponseEntity.ok(attemptRepository.findByUserIdOrderByCreatedAtDesc(userId));
+    }
 }

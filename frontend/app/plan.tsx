@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -880,34 +880,7 @@ export default function PlanScreen() {
           <>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Schedule</Text>
-              <TouchableOpacity
-                style={[
-                  styles.googleBtn,
-                  googleAccessToken && styles.googleBtnConnected,
-                ]}
-                disabled={!request && !googleAccessToken}
-                onPress={() => {
-                  if (!googleAccessToken) {
-                    promptAsync();
-                  } else {
-                    syncAll();
-                  }
-                }}
-              >
-                <Feather
-                  name={googleAccessToken ? 'refresh-cw' : 'calendar'}
-                  size={14}
-                  color={googleAccessToken ? '#344736' : '#FFFFFF'}
-                />
-                <Text
-                  style={[
-                    styles.googleBtnText,
-                    googleAccessToken && { color: '#344736' },
-                  ]}
-                >
-                  {googleAccessToken ? 'Google Synced' : 'Connect Google'}
-                </Text>
-              </TouchableOpacity>
+              
             </View>
 
             <View style={styles.calendarCard}>

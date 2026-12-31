@@ -12,6 +12,8 @@ public class Feedback {
     private String feedbackId;
 
     private int userId;
+    private int rating;
+    private String category;
     private String message;
     private LocalDateTime submittedAt;
 
@@ -29,6 +31,22 @@ public class Feedback {
 
     public void setUserId(int userId) {
         this.userId = userId;
+    }
+
+    public int getRating() {
+        return rating;
+    }
+
+    public void setRating(int rating) {
+        this.rating = rating;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
     }
 
     public String getMessage() {

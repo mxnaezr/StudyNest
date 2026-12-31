@@ -17,11 +17,41 @@ public class FeedbackService {
     private FeedbackRepository feedbackRep;
 
     public Feedback saveFeedback(Feedback feedback) {
-        if (feedback.getMessage() == null || feedback.getMessage().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Feedback message is required");
+
+        if (feedback.getMessage() == null ||
+                feedback.getMessage().isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Feedback message is required"
+            );
         }
+
+        if (feedback.getUserId() <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "A valid user ID is required"
+            );
+        }
+
+        if (feedback.getRating() < 1 || feedback.getRating() > 5) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Rating must be between 1 and 5"
+            );
+        }
+
+        if (feedback.getCategory() == null ||
+                feedback.getCategory().isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Feedback category is required"
+            );
+        }
+
         feedback.setFeedbackId(null);
+        feedback.setMessage(feedback.getMessage().trim());
         feedback.setSubmittedAt(LocalDateTime.now());
+
         return feedbackRep.save(feedback);
     }
 

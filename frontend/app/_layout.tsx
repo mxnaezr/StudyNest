@@ -112,7 +112,14 @@ const MORE_TABS = [
     route: '/timer',
     matchPaths: ['/timer'],
   },
-];
+  {
+    key: 'feedback',
+    label: 'Feedback',
+    subtitle: 'Share suggestions & report issues',
+    icon: 'message-square' as const,
+    route: '/feedback',
+    matchPaths: ['/feedback'],
+  },];
 
 function ShellLayout() {
   const insets = useSafeAreaInsets();
@@ -339,11 +346,11 @@ const styles = StyleSheet.create({
   activeNavIcon: {
     backgroundColor: '#E7EEDF',
     borderRadius: 12,
-    paddingHorizontal: 14,
+    paddingHorizontal: 8,
     paddingVertical: 5,
   },
   inactiveNavIcon: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 8,
     paddingVertical: 5,
   },
   navText: {

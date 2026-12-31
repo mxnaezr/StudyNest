@@ -19,7 +19,7 @@ import { useStudyNotifications } from '../lib/notificationsStore';
 
 const SUBJECTS_API_URL = serviceUrl(8082, '/subject-service/api/subjects');
 const TASKS_API_URL = serviceUrl(8081, '/api/tasks');
-const SESSIONS_API_URL = serviceUrl(8083, '/api/sessions');
+const SESSIONS_API_URL = serviceUrl(8083, '/session-service/api/sessions');
 const CURRENT_USER_ID = 1;
 
 export default function SettingsScreen() {
@@ -128,9 +128,6 @@ export default function SettingsScreen() {
     }
   };
 
-  const handleSignOut = () => {
-    router.replace('/' as never);
-  };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -316,21 +313,19 @@ export default function SettingsScreen() {
 
           <TouchableOpacity
             style={styles.actionRow}
-            onPress={handleSignOut}
+            onPress={() => router.replace('/feedback' as never)}
             activeOpacity={0.75}
           >
-            <View style={[styles.actionIconBox, { backgroundColor: '#FEE2E2' }]}>
-              <Feather name="log-out" size={16} color="#B91C1C" />
+            <View style={styles.actionIconBox}>
+              <Feather name="message-square" size={16} color="#526B50" />
             </View>
             <View style={styles.settingTextCol}>
-              <Text style={[styles.settingTitle, { color: '#B91C1C' }]}>
-                Sign out
-              </Text>
+              <Text style={styles.settingTitle}>Feedback</Text>
               <Text style={styles.settingSub}>
-                Return to the StudyNest sign-in screen
+                Share suggestions and help us improve StudyNest
               </Text>
             </View>
-            <Feather name="chevron-right" size={18} color="#B91C1C" />
+            <Feather name="chevron-right" size={18} color="#888E85" />
           </TouchableOpacity>
         </View>
 

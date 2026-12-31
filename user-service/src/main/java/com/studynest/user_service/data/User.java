@@ -1,4 +1,3 @@
-
 package com.studynest.user_service.data;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
@@ -22,8 +21,11 @@ public class User {
     @Column(nullable = false)
     private String password;
 
-    public User() {
-    }
+    @Lob
+    @Column(name = "profile_picture", columnDefinition = "LONGTEXT")
+    private String profilePicture;
+
+    public User() {}
 
     public User(String email, String name, String password) {
         this.email = email;
@@ -61,5 +63,13 @@ public class User {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public String getProfilePicture() {
+        return profilePicture;
+    }
+
+    public void setProfilePicture(String profilePicture) {
+        this.profilePicture = profilePicture;
     }
 }

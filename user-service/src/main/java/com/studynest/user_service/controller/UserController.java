@@ -1,4 +1,3 @@
-
 package com.studynest.user_service.controller;
 
 import com.studynest.user_service.data.User;
@@ -7,6 +6,7 @@ import com.studynest.user_service.service.PasswordResetService;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -26,37 +26,24 @@ public class UserController {
         this.passwordResetService = passwordResetService;
     }
 
-    // REGISTER
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public UserResponse registerUser(
-            @RequestBody RegisterRequest request
-    ) {
+    public UserResponse registerUser(@RequestBody RegisterRequest request) {
         User user = new User(
                 request.email(),
                 request.name(),
                 request.password()
         );
-
-        User savedUser = userService.registerUser(user);
-
-        return toUserResponse(savedUser);
+        return toUserResponse(userService.registerUser(user));
     }
 
-    // LOGIN
     @PostMapping("/login")
-    public UserResponse loginUser(
-            @RequestBody LoginRequest request
-    ) {
-        User user = userService.loginUser(
-                request.email(),
-                request.password()
+    public UserResponse loginUser(@RequestBody LoginRequest request) {
+        return toUserResponse(
+                userService.loginUser(request.email(), request.password())
         );
-
-        return toUserResponse(user);
     }
 
-    // GET ALL USERS
     @GetMapping
     public List<UserResponse> getAllUsers() {
         return userService.getAllUsers()
@@ -65,25 +52,53 @@ public class UserController {
                 .toList();
     }
 
-    // GET USER BY ID
     @GetMapping("/{id}")
     public UserResponse getUserById(@PathVariable Long id) {
         return toUserResponse(userService.getUserById(id));
     }
 
-    // FORGOT PASSWORD
+    @PutMapping("/{id}")
+    public UserResponse updateUser(
+            @PathVariable Long id,
+            @RequestBody UpdateProfileRequest request
+    ) {
+        return toUserResponse(
+                userService.updateUser(id, request.name(), request.email())
+        );
+    }
+
+    // UPLOAD PROFILE PICTURE
+    @PostMapping(
+            value = "/{id}/profile-picture",
+            consumes = "multipart/form-data"
+    )
+    public UserResponse uploadProfilePicture(
+            @PathVariable Long id,
+            @RequestParam("file") MultipartFile file
+    ) {
+        return toUserResponse(
+                userService.updateProfilePicture(id, file)
+        );
+    }
+
+    // REMOVE PROFILE PICTURE
+    @DeleteMapping("/{id}/profile-picture")
+    public UserResponse removeProfilePicture(@PathVariable Long id) {
+        return toUserResponse(
+                userService.removeProfilePicture(id)
+        );
+    }
+
     @PostMapping("/forgot-password")
     public MessageResponse forgotPassword(
             @RequestBody ForgotPasswordRequest request
     ) {
         passwordResetService.forgotPassword(request.email());
-
         return new MessageResponse(
                 "If an account exists for that email, a reset link has been sent."
         );
     }
 
-    // RESET PASSWORD
     @PostMapping("/reset-password")
     public MessageResponse resetPassword(
             @RequestBody ResetPasswordRequest request
@@ -92,7 +107,6 @@ public class UserController {
                 request.token(),
                 request.newPassword()
         );
-
         return new MessageResponse(
                 "Your password has been updated successfully."
         );
@@ -102,11 +116,10 @@ public class UserController {
         return new UserResponse(
                 user.getId(),
                 user.getName(),
-                user.getEmail()
+                user.getEmail(),
+                user.getProfilePicture()
         );
     }
-
-    // REQUEST RECORDS
 
     public record RegisterRequest(
             String name,
@@ -119,24 +132,24 @@ public class UserController {
             String password
     ) {}
 
-    public record ForgotPasswordRequest(
+    public record UpdateProfileRequest(
+            String name,
             String email
     ) {}
+
+    public record ForgotPasswordRequest(String email) {}
 
     public record ResetPasswordRequest(
             String token,
             String newPassword
     ) {}
 
-    // RESPONSE RECORDS
-
     public record UserResponse(
             Long id,
             String name,
-            String email
+            String email,
+            String profilePicture
     ) {}
 
-    public record MessageResponse(
-            String message
-    ) {}
+    public record MessageResponse(String message) {}
 }

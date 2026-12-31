@@ -15,6 +15,8 @@ public interface StudySessionRepository extends JpaRepository<StudySession, Inte
             + "WHERE sub.user_id = ?1 ORDER BY s.start_time DESC", nativeQuery = true)
     List<StudySession> findHistoryByUserId(int userId);
 
+    List<StudySession> findBySubjectIdOrderByStartTimeDesc(int subjectId);
+
     @Query(value = "SELECT CAST(COALESCE(SUM(s.duration_minutes), 0) AS SIGNED) FROM tbl_study_sessions s "
             + "JOIN tbl_subjects sub ON s.subject_id = sub.subject_id "
             + "WHERE sub.user_id = ?1 AND s.start_time >= ?2 AND s.start_time < ?3", nativeQuery = true)

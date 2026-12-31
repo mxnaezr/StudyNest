@@ -14,7 +14,12 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api")
-@CrossOrigin(origins = { "http://localhost:8090", "http://localhost:8081", "http://localhost:5173" })
+@CrossOrigin(origins = {
+        "http://localhost:8087",
+        "http://localhost:8090",
+        "http://localhost:8081",
+        "http://localhost:5173"
+})
 public class StudySessionController {
 
     @Autowired
@@ -25,10 +30,21 @@ public class StudySessionController {
         return obj.getHistory(userId);
     }
 
+    @GetMapping("/sessions/user/{userId}")
+    public List<StudySession> getHistoryByUser(@PathVariable int userId) {
+        return obj.getHistory(userId);
+    }
+
+    @GetMapping("/sessions/subject/{subjectId}")
+    public List<StudySession> getSessionsBySubject(@PathVariable int subjectId) {
+        return obj.getSessionsBySubject(subjectId);
+    }
+
     @GetMapping("/sessions/summary")
-    public SummaryResponse getSummary(@RequestParam("userId") int userId,
-                                      @RequestParam("from") String from,
-                                      @RequestParam("to") String to) {
+    public SummaryResponse getSummary(
+            @RequestParam("userId") int userId,
+            @RequestParam("from") String from,
+            @RequestParam("to") String to) {
         return obj.getSummary(userId, parseDate(from), parseDate(to));
     }
 
@@ -58,7 +74,10 @@ public class StudySessionController {
         try {
             return LocalDate.parse(value);
         } catch (DateTimeParseException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dates must look like 2026-11-12");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Dates must look like 2026-11-12"
+            );
         }
     }
 }

@@ -5,4 +5,6 @@ import java.util.List;
 
 public interface QuizAttemptRepository extends JpaRepository<QuizAttempt, Long> {
     List<QuizAttempt> findByUserIdAndSubjectIdOrderByCreatedAtDesc(Long userId, Long subjectId);
+
+    List<QuizAttempt> findByUserIdOrderByCreatedAtDesc(Long userId);
 }
